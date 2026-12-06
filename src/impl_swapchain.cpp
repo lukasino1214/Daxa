@@ -263,11 +263,24 @@ auto daxa_ImplSwapchain::recreate() -> daxa_Result
     _DAXA_RETURN_IF_ERROR(result, result)
 
     VkSurfaceCapabilitiesKHR surface_capabilities;
-    result = static_cast<daxa_Result>(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(
-        this->device->vk_physical_device,
-        this->vk_surface,
-        &surface_capabilities));
-    _DAXA_RETURN_IF_ERROR(result, result)
+    {
+        VkPhysicalDeviceSurfaceInfo2KHR const surface_info2{
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SURFACE_INFO_2_KHR,
+            .pNext = nullptr,
+            .surface = this->vk_surface,
+        };
+        VkSurfaceCapabilities2KHR surface_capabilities2{
+            .sType = VK_STRUCTURE_TYPE_SURFACE_CAPABILITIES_2_KHR,
+            .pNext = nullptr,
+            .surfaceCapabilities = {},
+        };
+        result = static_cast<daxa_Result>(this->device->instance->vkGetPhysicalDeviceSurfaceCapabilities2KHR(
+            this->device->vk_physical_device,
+            &surface_info2,
+            &surface_capabilities2));
+        _DAXA_RETURN_IF_ERROR(result, result)
+        surface_capabilities = surface_capabilities2.surfaceCapabilities;
+    }
 
     surface_extent.width = surface_capabilities.currentExtent.width;
     surface_extent.height = surface_capabilities.currentExtent.height;

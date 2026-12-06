@@ -20,6 +20,7 @@ auto daxa_create_instance(daxa_InstanceInfo const * info, daxa_Instance * out_in
     ret.app_name = {ret.info.app_name.data(), ret.info.app_name.size()};
     ret.info.app_name = ret.app_name;
     std::vector<char const *> explicit_extensions{};
+    explicit_extensions.push_back(VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME);
     if ((ret.info.flags & InstanceFlagBits::DEBUG_UTILS) != InstanceFlagBits::NONE)
     {
         explicit_extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
@@ -110,6 +111,9 @@ auto daxa_create_instance(daxa_InstanceInfo const * info, daxa_Instance * out_in
         result = static_cast<daxa_Result>(vkCreateInstance(&instance_ci, nullptr, &ret.vk_instance));
     }
     _DAXA_RETURN_IF_ERROR(result, result);
+
+    ret.vkGetPhysicalDeviceSurfaceFormats2KHR = reinterpret_cast<PFN_vkGetPhysicalDeviceSurfaceFormats2KHR>(vkGetInstanceProcAddr(ret.vk_instance, "vkGetPhysicalDeviceSurfaceFormats2KHR"));
+    ret.vkGetPhysicalDeviceSurfaceCapabilities2KHR = reinterpret_cast<PFN_vkGetPhysicalDeviceSurfaceCapabilities2KHR>(vkGetInstanceProcAddr(ret.vk_instance, "vkGetPhysicalDeviceSurfaceCapabilities2KHR"));
 
     result = ret.initialize_physical_devices();
     if (result != DAXA_RESULT_SUCCESS)

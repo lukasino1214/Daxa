@@ -1924,10 +1924,17 @@ auto daxa_dvc_report_supported_image_formats(daxa_Device device, daxa_NativeWind
         vkDestroySurfaceKHR(device->instance->vk_instance, surface, nullptr);
     };
 
+    auto const vkGetPhysicalDeviceSurfaceFormats2KHR = device->instance->vkGetPhysicalDeviceSurfaceFormats2KHR;
+    VkPhysicalDeviceSurfaceInfo2KHR const surface_info2{
+        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SURFACE_INFO_2_KHR,
+        .pNext = nullptr,
+        .surface = surface,
+    };
+
     u32 reported_surface_format_count = 0;
-    result = static_cast<daxa_Result>(vkGetPhysicalDeviceSurfaceFormatsKHR(
+    result = static_cast<daxa_Result>(vkGetPhysicalDeviceSurfaceFormats2KHR(
         device->vk_physical_device,
-        surface,
+        &surface_info2,
         &reported_surface_format_count,
         nullptr));
     _DAXA_RETURN_IF_ERROR(result, result);
@@ -1940,12 +1947,21 @@ auto daxa_dvc_report_supported_image_formats(daxa_Device device, daxa_NativeWind
     }
 
     *out_format_count = std::min(*out_format_count, reported_surface_format_count);
-    result = static_cast<daxa_Result>(vkGetPhysicalDeviceSurfaceFormatsKHR(
+    std::vector<VkSurfaceFormat2KHR> formats2(*out_format_count, VkSurfaceFormat2KHR{
+                                                                      .sType = VK_STRUCTURE_TYPE_SURFACE_FORMAT_2_KHR,
+                                                                      .pNext = nullptr,
+                                                                      .surfaceFormat = {},
+                                                                  });
+    result = static_cast<daxa_Result>(vkGetPhysicalDeviceSurfaceFormats2KHR(
         device->vk_physical_device,
-        surface,
+        &surface_info2,
         out_format_count,
-        out_formats));
+        formats2.data()));
     _DAXA_RETURN_IF_ERROR(result, result);
+    for (u32 i = 0; i < *out_format_count; ++i)
+    {
+        out_formats[i] = formats2[i].surfaceFormat;
+    }
 
     return DAXA_RESULT_SUCCESS;
 }
