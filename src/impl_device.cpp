@@ -1595,80 +1595,76 @@ auto daxa_dvc_submit_commands(daxa_Device self, daxa_CommandSubmitInfo const * i
         commands->command_arena->deferred_destructions.clear();
     }
 
-    ArenaDynamicArray8k<VkCommandBuffer> submit_vk_command_buffers = {&m_arena};
+    auto make_semaphore_submit_info = [](VkSemaphore semaphore, u64 value) -> VkSemaphoreSubmitInfo
+    {
+        return VkSemaphoreSubmitInfo{
+            .sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
+            .pNext = nullptr,
+            .semaphore = semaphore,
+            .value = value, // Ignored for binary semaphores.
+            .stageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
+            .deviceIndex = 0,
+        };
+    };
+
+    ArenaDynamicArray8k<VkCommandBufferSubmitInfo> submit_vk_command_buffers = {&m_arena};
     for (auto const & commands : std::span{info->command_lists, info->command_list_count})
     {
-        submit_vk_command_buffers.push_back(commands->command_arena->vk_command_buffer);
+        submit_vk_command_buffers.push_back(VkCommandBufferSubmitInfo{
+            .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO,
+            .pNext = nullptr,
+            .commandBuffer = commands->command_arena->vk_command_buffer,
+            .deviceMask = 0,
+        });
     }
 
-    ArenaDynamicArray8k<VkSemaphore> submit_semaphore_signals = {&m_arena}; // All timeline semaphores come first, then binary semaphores follow.
-    ArenaDynamicArray8k<u64> submit_semaphore_signal_values = {&m_arena};   // Used for timeline semaphores. Ignored (push dummy value) for binary semaphores.
+    ArenaDynamicArray8k<VkSemaphoreSubmitInfo> submit_semaphore_signals = {&m_arena};
 
     // Add main queue timeline signaling as first timeline semaphore signaling:
-    submit_semaphore_signals.push_back(queue.gpu_queue_local_timeline);
-    submit_semaphore_signal_values.push_back(current_timeline_value);
+    submit_semaphore_signals.push_back(make_semaphore_submit_info(queue.gpu_queue_local_timeline, current_timeline_value));
 
     for (auto const & pair : std::span{info->signal_timeline_semaphores, info->signal_timeline_semaphore_count})
     {
-        submit_semaphore_signals.push_back(pair.semaphore->vk_semaphore);
-        submit_semaphore_signal_values.push_back(pair.value);
+        submit_semaphore_signals.push_back(make_semaphore_submit_info(pair.semaphore->vk_semaphore, pair.value));
     }
 
     for (auto const & binary_semaphore : std::span{info->signal_binary_semaphores, info->signal_binary_semaphore_count})
     {
-        submit_semaphore_signals.push_back(binary_semaphore->vk_semaphore);
-        submit_semaphore_signal_values.push_back(0); // The vulkan spec requires to have dummy values for binary semaphores.
+        submit_semaphore_signals.push_back(make_semaphore_submit_info(binary_semaphore->vk_semaphore, 0));
     }
 
     // used to synchronize with previous submits:
-    ArenaDynamicArray8k<VkSemaphore> submit_semaphore_waits = {&m_arena}; // All timeline semaphores come first, then binary semaphores follow.
-    ArenaDynamicArray8k<VkPipelineStageFlags> submit_semaphore_wait_stage_masks = {&m_arena};
-    ArenaDynamicArray8k<u64> submit_semaphore_wait_values = {&m_arena}; // Used for timeline semaphores. Ignored (push dummy value) for binary semaphores.
+    ArenaDynamicArray8k<VkSemaphoreSubmitInfo> submit_semaphore_waits = {&m_arena};
 
     for (auto const & pair : std::span{info->wait_timeline_semaphores, info->wait_timeline_semaphore_count})
     {
-        submit_semaphore_waits.push_back(pair.semaphore->vk_semaphore);
-        submit_semaphore_wait_stage_masks.push_back(VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
-        submit_semaphore_wait_values.push_back(pair.value);
+        submit_semaphore_waits.push_back(make_semaphore_submit_info(pair.semaphore->vk_semaphore, pair.value));
     }
 
     for (auto const & binary_semaphore : std::span{info->wait_binary_semaphores, info->wait_binary_semaphore_count})
     {
-        submit_semaphore_waits.push_back(binary_semaphore->vk_semaphore);
-        submit_semaphore_wait_stage_masks.push_back(VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
-        submit_semaphore_wait_values.push_back(0);
+        submit_semaphore_waits.push_back(make_semaphore_submit_info(binary_semaphore->vk_semaphore, 0));
     }
 
     for (auto const & queue_submit_index : std::span{info->wait_queue_submit_indices, info->wait_queue_submit_indices_count})
     {
         daxa_ImplDevice::ImplQueue & wait_queue = self->get_queue(queue_submit_index.queue);
-        submit_semaphore_waits.push_back(wait_queue.gpu_queue_local_timeline);
-        submit_semaphore_wait_stage_masks.push_back(VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
-        submit_semaphore_wait_values.push_back(queue_submit_index.index);
+        submit_semaphore_waits.push_back(make_semaphore_submit_info(wait_queue.gpu_queue_local_timeline, queue_submit_index.index));
     }
 
-    VkTimelineSemaphoreSubmitInfo timeline_info{
-        .sType = VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO,
+    VkSubmitInfo2 const vk_submit_info{
+        .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2,
         .pNext = nullptr,
-        .waitSemaphoreValueCount = static_cast<u32>(submit_semaphore_wait_values.size()),
-        .pWaitSemaphoreValues = submit_semaphore_wait_values.clone_to_contiguous().data(),
-        .signalSemaphoreValueCount = static_cast<u32>(submit_semaphore_signal_values.size()),
-        .pSignalSemaphoreValues = submit_semaphore_signal_values.clone_to_contiguous().data(),
+        .flags = {},
+        .waitSemaphoreInfoCount = static_cast<u32>(submit_semaphore_waits.size()),
+        .pWaitSemaphoreInfos = submit_semaphore_waits.clone_to_contiguous().data(),
+        .commandBufferInfoCount = static_cast<u32>(submit_vk_command_buffers.size()),
+        .pCommandBufferInfos = submit_vk_command_buffers.clone_to_contiguous().data(),
+        .signalSemaphoreInfoCount = static_cast<u32>(submit_semaphore_signals.size()),
+        .pSignalSemaphoreInfos = submit_semaphore_signals.clone_to_contiguous().data(),
     };
 
-    VkSubmitInfo const vk_submit_info{
-        .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
-        .pNext = r_cast<void *>(&timeline_info),
-        .waitSemaphoreCount = static_cast<u32>(submit_semaphore_waits.size()),
-        .pWaitSemaphores = submit_semaphore_waits.clone_to_contiguous().data(),
-        .pWaitDstStageMask = submit_semaphore_wait_stage_masks.clone_to_contiguous().data(),
-        .commandBufferCount = static_cast<u32>(submit_vk_command_buffers.size()),
-        .pCommandBuffers = submit_vk_command_buffers.clone_to_contiguous().data(),
-        .signalSemaphoreCount = static_cast<u32>(submit_semaphore_signals.size()),
-        .pSignalSemaphores = submit_semaphore_signals.clone_to_contiguous().data(),
-    };
-
-    daxa_Result result = static_cast<daxa_Result>(vkQueueSubmit(queue.vk_queue, 1, &vk_submit_info, VK_NULL_HANDLE));
+    daxa_Result result = static_cast<daxa_Result>(vkQueueSubmit2(queue.vk_queue, 1, &vk_submit_info, VK_NULL_HANDLE));
     _DAXA_RETURN_IF_ERROR(result, result)
 
     return result;
@@ -2536,12 +2532,14 @@ auto daxa_ImplDevice::create_2(daxa_Instance instance, daxa_DeviceInfo2 const & 
             self->vkSetDebugUtilsObjectNameEXT(self->vk_device, &image_name_info);
         }
 
-        VkImageMemoryBarrier vk_image_mem_barrier = {
-            .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+        VkImageMemoryBarrier2 vk_image_mem_barrier = {
+            .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
             .pNext = {},
-            .srcAccessMask = VK_ACCESS_HOST_WRITE_BIT,
-            .dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
-            .oldLayout = {},
+            .srcStageMask = VK_PIPELINE_STAGE_2_HOST_BIT | VK_PIPELINE_STAGE_2_TRANSFER_BIT,
+            .srcAccessMask = VK_ACCESS_2_HOST_WRITE_BIT,
+            .dstStageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT,
+            .dstAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT,
+            .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED,
             .newLayout = VK_IMAGE_LAYOUT_GENERAL,
             .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
             .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
@@ -2554,7 +2552,18 @@ auto daxa_ImplDevice::create_2(daxa_Instance instance, daxa_DeviceInfo2 const & 
                 .layerCount = 1,
             },
         };
-        vkCmdPipelineBarrier(init_cmd_buffer, VK_PIPELINE_STAGE_HOST_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, {}, {}, {}, {}, {}, 1, &vk_image_mem_barrier);
+        VkDependencyInfo const vk_dependency_info = {
+            .sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,
+            .pNext = nullptr,
+            .dependencyFlags = {},
+            .memoryBarrierCount = 0,
+            .pMemoryBarriers = nullptr,
+            .bufferMemoryBarrierCount = 0,
+            .pBufferMemoryBarriers = nullptr,
+            .imageMemoryBarrierCount = 1,
+            .pImageMemoryBarriers = &vk_image_mem_barrier,
+        };
+        vkCmdPipelineBarrier2(init_cmd_buffer, &vk_dependency_info);
         VkBufferImageCopy const vk_buffer_image_copy{
             .bufferOffset = 0u,
             .bufferRowLength = 0u,
@@ -2569,13 +2578,13 @@ auto daxa_ImplDevice::create_2(daxa_Instance instance, daxa_DeviceInfo2 const & 
             .imageExtent = VkExtent3D{1, 1, 1},
         };
         vkCmdCopyBufferToImage(init_cmd_buffer, self->vk_null_buffer, self->vk_null_image, VK_IMAGE_LAYOUT_GENERAL, 1, &vk_buffer_image_copy);
-        vk_image_mem_barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
-        vk_image_mem_barrier.dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT,
-        vk_image_mem_barrier.oldLayout = VK_IMAGE_LAYOUT_GENERAL,
-        vk_image_mem_barrier.newLayout = VK_IMAGE_LAYOUT_GENERAL,
-        vk_image_mem_barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-        vk_image_mem_barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
-        vkCmdPipelineBarrier(init_cmd_buffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, {}, {}, {}, {}, {}, 1, &vk_image_mem_barrier);
+        vk_image_mem_barrier.srcStageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT;
+        vk_image_mem_barrier.srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT;
+        vk_image_mem_barrier.dstStageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT;
+        vk_image_mem_barrier.dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT;
+        vk_image_mem_barrier.oldLayout = VK_IMAGE_LAYOUT_GENERAL;
+        vk_image_mem_barrier.newLayout = VK_IMAGE_LAYOUT_GENERAL;
+        vkCmdPipelineBarrier2(init_cmd_buffer, &vk_dependency_info);
 
         VkSamplerCreateInfo const vk_sampler_create_info{
             .sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
@@ -2712,21 +2721,26 @@ auto daxa_ImplDevice::create_2(daxa_Instance instance, daxa_DeviceInfo2 const & 
     _DAXA_RETURN_IF_ERROR(result, DAXA_RESULT_FAILED_TO_SUBMIT_DEVICE_INIT_COMMANDS)
 
     // Submit initial commands to set up the daxa device.
-    VkPipelineStageFlags wait_stage_mask = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
-    VkSubmitInfo init_submit{
-        .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
-        .pNext = {},
-        .waitSemaphoreCount = {},
-        .pWaitSemaphores = {},
-        .pWaitDstStageMask = &wait_stage_mask,
-        .commandBufferCount = 1,
-        .pCommandBuffers = &init_cmd_buffer,
-        .signalSemaphoreCount = {},
-        .pSignalSemaphores = {},
+    VkCommandBufferSubmitInfo const init_cmd_buffer_info{
+        .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO,
+        .pNext = nullptr,
+        .commandBuffer = init_cmd_buffer,
+        .deviceMask = 0,
+    };
+    VkSubmitInfo2 const init_submit{
+        .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2,
+        .pNext = nullptr,
+        .flags = {},
+        .waitSemaphoreInfoCount = 0,
+        .pWaitSemaphoreInfos = nullptr,
+        .commandBufferInfoCount = 1,
+        .pCommandBufferInfos = &init_cmd_buffer_info,
+        .signalSemaphoreInfoCount = 0,
+        .pSignalSemaphoreInfos = nullptr,
     };
     {
-        DAXA_PROFILE_SCOPE("vkQueueSubmit");
-        result = static_cast<daxa_Result>(vkQueueSubmit(self->get_queue(DAXA_QUEUE_MAIN).vk_queue, 1, &init_submit, {}));
+        DAXA_PROFILE_SCOPE("vkQueueSubmit2");
+        result = static_cast<daxa_Result>(vkQueueSubmit2(self->get_queue(DAXA_QUEUE_MAIN).vk_queue, 1, &init_submit, {}));
         _DAXA_RETURN_IF_ERROR(result, DAXA_RESULT_FAILED_TO_SUBMIT_DEVICE_INIT_COMMANDS)
     }
 
