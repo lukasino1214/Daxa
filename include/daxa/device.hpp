@@ -289,6 +289,8 @@ namespace daxa
         static inline constexpr ImplicitFeatureFlags LINE_RASTERIZATION = {0x1 << 16};
         /// VK_NV_cooperative_vector: per thread vector x matrix products on tensor cores (Slang CoopVec).
         static inline constexpr ImplicitFeatureFlags COOPERATIVE_VECTOR = {0x1 << 19};
+        /// VK_EXT_shader_viewport_index_layer: vertex shaders may write SV_RenderTargetArrayIndex / SV_ViewportArrayIndex.
+        static inline constexpr ImplicitFeatureFlags SHADER_OUTPUT_LAYER = {0x1 << 20};
     };
 
     struct DeviceProperties

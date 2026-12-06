@@ -119,6 +119,7 @@ namespace daxa
         Optional<RenderAttachmentInfo> depth_attachment = {};
         Optional<RenderAttachmentInfo> stencil_attachment = {};
         Rect2D render_area = {};
+        u32 layer_count = 1;
     };
 
     struct TraceRaysInfo

@@ -939,7 +939,7 @@ auto daxa_cmd_begin_renderpass(daxa_CommandRecorder self, daxa_RenderPassBeginIn
         .pNext = nullptr,
         .flags = {},
         .renderArea = info->render_area,
-        .layerCount = 1,
+        .layerCount = std::max(info->layer_count, 1u),
         .viewMask = {},
         .colorAttachmentCount = info->color_attachments.size,
         .pColorAttachments = vk_color_attachments.data(),

@@ -285,6 +285,7 @@ typedef enum
     DAXA_IMPLICIT_FEATURE_FLAG_PRESENT_WAIT = 0x1 << 17,
     DAXA_IMPLICIT_FEATURE_FLAG_CALIBRATED_TIMESTAMPS = 0x1 << 18,
     DAXA_IMPLICIT_FEATURE_FLAG_COOPERATIVE_VECTOR = 0x1 << 19,
+    DAXA_IMPLICIT_FEATURE_FLAG_SHADER_OUTPUT_LAYER = 0x1 << 20,
 } daxa_DeviceImplicitFeatureFlagBits;
 
 typedef daxa_DeviceImplicitFeatureFlagBits daxa_ImplicitFeatureFlags;

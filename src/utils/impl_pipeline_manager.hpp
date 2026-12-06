@@ -80,6 +80,8 @@ namespace daxa
         {
             std::shared_mutex mtx = {};
             std::unordered_map<std::string, FileCacheEntry> files = {};
+
+            FileCache() {}
         };
         std::optional<FileCache> parallel_file_cache = {};
         // Set for the duration of compile_pipelines_parallel / reload_all_parallel.

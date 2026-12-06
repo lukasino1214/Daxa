@@ -219,6 +219,8 @@ namespace daxa
         calibrated_timestamps = extensions.extensions_present[extensions.physical_device_calibrated_timestamps_khr] ||
                                 extensions.extensions_present[extensions.physical_device_calibrated_timestamps_ext];
 
+        shader_output_layer = extensions.extensions_present[extensions.physical_device_shader_viewport_index_layer_ext];
+
         physical_device_features_2.pNext = chain;
         physical_device_features_2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
     }
@@ -384,6 +386,10 @@ namespace daxa
         offsetof(PhysicalDeviceFeaturesStruct, physical_device_present_wait_features_khr.presentWait),
     };
 
+    constexpr static std::array DAXA_IMPLICIT_FEATURE_FLAG_SHADER_OUTPUT_LAYER_VK_FEATURES = std::array{
+        offsetof(PhysicalDeviceFeaturesStruct, shader_output_layer),
+    };
+
     constexpr static std::array DAXA_IMPLICIT_FEATURE_FLAG_CALIBRATED_TIMESTAMPS_VK_FEATURES = std::array{
         offsetof(PhysicalDeviceFeaturesStruct, calibrated_timestamps),
     };
@@ -414,6 +420,7 @@ namespace daxa
         ImplicitFeature{DAXA_IMPLICIT_FEATURE_FLAG_PRESENT_WAIT_VK_FEATURES, DAXA_IMPLICIT_FEATURE_FLAG_PRESENT_WAIT},
         ImplicitFeature{DAXA_IMPLICIT_FEATURE_FLAG_CALIBRATED_TIMESTAMPS_VK_FEATURES, DAXA_IMPLICIT_FEATURE_FLAG_CALIBRATED_TIMESTAMPS},
         ImplicitFeature{DAXA_IMPLICIT_FEATURE_FLAG_COOPERATIVE_VECTOR_VK_FEATURES, DAXA_IMPLICIT_FEATURE_FLAG_COOPERATIVE_VECTOR},
+        ImplicitFeature{DAXA_IMPLICIT_FEATURE_FLAG_SHADER_OUTPUT_LAYER_VK_FEATURES, DAXA_IMPLICIT_FEATURE_FLAG_SHADER_OUTPUT_LAYER},
     };
 
     // === Explicit Features ===

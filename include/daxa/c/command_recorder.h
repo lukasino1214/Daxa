@@ -173,6 +173,7 @@ typedef struct
     daxa_Optional(daxa_RenderAttachmentInfo) depth_attachment;
     daxa_Optional(daxa_RenderAttachmentInfo) stencil_attachment;
     VkRect2D render_area;
+    uint32_t layer_count;
 } daxa_RenderPassBeginInfo;
 
 static daxa_RenderPassBeginInfo const DAXA_DEFAULT_RENDERPASS_BEGIN_INFO = DAXA_ZERO_INIT;
