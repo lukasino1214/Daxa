@@ -244,6 +244,7 @@ namespace daxa
         VULKAN_MEMORY_MODEL,
         ROBUST_BUFFER_ACCESS2,
         ROBUST_IMAGE_ACCESS2,
+        SHADER_DRAW_PARAMETERS,
         MAX_ENUM
     };
 

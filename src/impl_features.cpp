@@ -54,6 +54,10 @@ namespace daxa
         physical_device_synchronization2_features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SYNCHRONIZATION_2_FEATURES;
         chain = static_cast<void *>(&physical_device_synchronization2_features);
 
+        physical_device_shader_draw_parameters_features.pNext = chain;
+        physical_device_shader_draw_parameters_features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_DRAW_PARAMETERS_FEATURES;
+        chain = static_cast<void *>(&physical_device_shader_draw_parameters_features);
+
         physical_device_timeline_semaphore_features.pNext = chain;
         physical_device_timeline_semaphore_features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES;
         chain = static_cast<void *>(&physical_device_timeline_semaphore_features);
@@ -262,6 +266,7 @@ namespace daxa
         RequiredFeature{offsetof(PhysicalDeviceFeaturesStruct, physical_device_host_query_reset_features.hostQueryReset), DAXA_MISSING_REQUIRED_VK_FEATURE_HOST_QUERY_RESET},
         RequiredFeature{offsetof(PhysicalDeviceFeaturesStruct, physical_device_dynamic_rendering_features.dynamicRendering), DAXA_MISSING_REQUIRED_VK_FEATURE_DYNAMIC_RENDERING},
         RequiredFeature{offsetof(PhysicalDeviceFeaturesStruct, physical_device_synchronization2_features.synchronization2), DAXA_MISSING_REQUIRED_VK_FEATURE_SYNCHRONIZATION2},
+        RequiredFeature{offsetof(PhysicalDeviceFeaturesStruct, physical_device_shader_draw_parameters_features.shaderDrawParameters), DAXA_MISSING_REQUIRED_VK_FEATURE_SHADER_DRAW_PARAMETERS}, // Slang emits the DrawParameters SPIR-V capability.
         RequiredFeature{offsetof(PhysicalDeviceFeaturesStruct, physical_device_timeline_semaphore_features.timelineSemaphore), DAXA_MISSING_REQUIRED_VK_FEATURE_TIMELINE_SEMAPHORE},
         RequiredFeature{offsetof(PhysicalDeviceFeaturesStruct, physical_device_subgroup_size_control_features.subgroupSizeControl), DAXA_MISSING_REQUIRED_VK_FEATURE_SUBGROUP_SIZE_CONTROL},
         RequiredFeature{offsetof(PhysicalDeviceFeaturesStruct, physical_device_subgroup_size_control_features.computeFullSubgroups), DAXA_MISSING_REQUIRED_VK_FEATURE_COMPUTE_FULL_SUBGROUPS},

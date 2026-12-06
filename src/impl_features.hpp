@@ -112,6 +112,7 @@ namespace daxa
         VkPhysicalDeviceHostQueryResetFeatures physical_device_host_query_reset_features = {};
         VkPhysicalDeviceDynamicRenderingFeatures physical_device_dynamic_rendering_features = {};
         VkPhysicalDeviceSynchronization2Features physical_device_synchronization2_features = {};
+        VkPhysicalDeviceShaderDrawParametersFeatures physical_device_shader_draw_parameters_features = {};
         VkPhysicalDeviceTimelineSemaphoreFeatures physical_device_timeline_semaphore_features = {};
         VkPhysicalDeviceSubgroupSizeControlFeatures physical_device_subgroup_size_control_features = {};
         VkPhysicalDeviceScalarBlockLayoutFeatures physical_device_scalar_block_layout_features = {};
