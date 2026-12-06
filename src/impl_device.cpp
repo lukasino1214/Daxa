@@ -2222,10 +2222,8 @@ auto daxa_ImplDevice::create_2(daxa_Instance instance, daxa_DeviceInfo2 const & 
 
         if (properties.implicit_features & DAXA_IMPLICIT_FEATURE_FLAG_CALIBRATED_TIMESTAMPS)
         {
-            // KHR and EXT versions share the same signature, prefer KHR when available.
-            bool const khr = physical_device.extensions.extensions_present[PhysicalDeviceExtensionsStruct::physical_device_calibrated_timestamps_khr];
             auto const vkGetPhysicalDeviceCalibrateableTimeDomains = r_cast<PFN_vkGetPhysicalDeviceCalibrateableTimeDomainsKHR>(
-                vkGetInstanceProcAddr(self->instance->vk_instance, khr ? "vkGetPhysicalDeviceCalibrateableTimeDomainsKHR" : "vkGetPhysicalDeviceCalibrateableTimeDomainsEXT"));
+                vkGetInstanceProcAddr(self->instance->vk_instance, "vkGetPhysicalDeviceCalibrateableTimeDomainsKHR"));
 #if defined(_WIN32)
             self->calibrated_host_time_domain = VK_TIME_DOMAIN_QUERY_PERFORMANCE_COUNTER_KHR;
 #else
@@ -2245,7 +2243,7 @@ auto daxa_ImplDevice::create_2(daxa_Instance instance, daxa_DeviceInfo2 const & 
             if (has_device_domain && has_host_domain)
             {
                 self->vkGetCalibratedTimestampsKHR = r_cast<PFN_vkGetCalibratedTimestampsKHR>(
-                    vkGetDeviceProcAddr(self->vk_device, khr ? "vkGetCalibratedTimestampsKHR" : "vkGetCalibratedTimestampsEXT"));
+                    vkGetDeviceProcAddr(self->vk_device, "vkGetCalibratedTimestampsKHR"));
             }
             if (self->vkGetCalibratedTimestampsKHR == nullptr)
             {

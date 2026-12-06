@@ -384,9 +384,9 @@ auto construct_daxa_physical_device_properties(VkPhysicalDevice physical_device)
     vk_physical_device_acceleration_structure_properties_khr.pNext = nullptr;
 
     bool invocation_reorder_supported = false;
-    VkPhysicalDeviceRayTracingInvocationReorderPropertiesNV vk_physical_device_ray_tracing_invocation_reorder_properties_nv = {};
-    vk_physical_device_ray_tracing_invocation_reorder_properties_nv.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_TRACING_INVOCATION_REORDER_PROPERTIES_NV;
-    vk_physical_device_ray_tracing_invocation_reorder_properties_nv.pNext = nullptr;
+    VkPhysicalDeviceRayTracingInvocationReorderPropertiesEXT vk_physical_device_ray_tracing_invocation_reorder_properties_ext = {};
+    vk_physical_device_ray_tracing_invocation_reorder_properties_ext.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_TRACING_INVOCATION_REORDER_PROPERTIES_EXT;
+    vk_physical_device_ray_tracing_invocation_reorder_properties_ext.pNext = nullptr;
 
     bool mesh_shader_supported = false;
     VkPhysicalDeviceMeshShaderPropertiesEXT vk_physical_device_mesh_shader_properties_ext = {};
@@ -418,11 +418,11 @@ auto construct_daxa_physical_device_properties(VkPhysicalDevice physical_device)
             vk_physical_device_acceleration_structure_properties_khr.pNext = pNextChain;
             pNextChain = &vk_physical_device_acceleration_structure_properties_khr;
         }
-        if (std::strcmp(extension.extensionName, VK_NV_RAY_TRACING_INVOCATION_REORDER_EXTENSION_NAME) == 0)
+        if (std::strcmp(extension.extensionName, VK_EXT_RAY_TRACING_INVOCATION_REORDER_EXTENSION_NAME) == 0)
         {
             invocation_reorder_supported = true;
-            vk_physical_device_ray_tracing_invocation_reorder_properties_nv.pNext = pNextChain;
-            pNextChain = &vk_physical_device_ray_tracing_invocation_reorder_properties_nv;
+            vk_physical_device_ray_tracing_invocation_reorder_properties_ext.pNext = pNextChain;
+            pNextChain = &vk_physical_device_ray_tracing_invocation_reorder_properties_ext;
         }
         if (std::strcmp(extension.extensionName, VK_EXT_MESH_SHADER_EXTENSION_NAME) == 0)
         {
@@ -471,7 +471,7 @@ auto construct_daxa_physical_device_properties(VkPhysicalDevice physical_device)
         ret.ray_tracing_invocation_reorder_properties.has_value = 1;
         std::memcpy(
             &ret.ray_tracing_invocation_reorder_properties.value,
-            r_cast<std::byte const *>(&vk_physical_device_ray_tracing_invocation_reorder_properties_nv) + sizeof(void *) * 2, // skip sType and pNext
+            r_cast<std::byte const *>(&vk_physical_device_ray_tracing_invocation_reorder_properties_ext) + sizeof(void *) * 2, // skip sType and pNext
             sizeof(daxa_RayTracingInvocationReorderProperties));
     }
     if (mesh_shader_supported)

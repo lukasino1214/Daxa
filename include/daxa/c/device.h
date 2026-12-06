@@ -159,7 +159,7 @@ typedef struct
     uint32_t min_acceleration_structure_scratch_offset_alignment;
 } daxa_AccelerationStructureProperties;
 
-// MUST BE ABI COMPATIBLE WITH VkPhysicalDeviceRayTracingInvocationReorderPropertiesNV!
+// MUST BE ABI COMPATIBLE WITH VkPhysicalDeviceRayTracingInvocationReorderPropertiesEXT!
 typedef struct
 {
     uint32_t invocation_reorder_mode;

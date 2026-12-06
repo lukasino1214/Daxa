@@ -89,11 +89,11 @@ namespace daxa
         physical_device_16bit_storage_features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_16BIT_STORAGE_FEATURES;
         chain = static_cast<void *>(&physical_device_16bit_storage_features);
 
-        if (extensions.extensions_present[extensions.physical_device_robustness2_ext])
+        if (extensions.extensions_present[extensions.physical_device_robustness2_khr])
         {
-            physical_device_robustness2_features_ext.pNext = chain;
-            physical_device_robustness2_features_ext.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ROBUSTNESS_2_FEATURES_EXT;
-            chain = static_cast<void *>(&physical_device_robustness2_features_ext);
+            physical_device_robustness2_features_khr.pNext = chain;
+            physical_device_robustness2_features_khr.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ROBUSTNESS_2_FEATURES_KHR;
+            chain = static_cast<void *>(&physical_device_robustness2_features_khr);
         }
 
         physical_device_vulkan_memory_model_features.pNext = chain;
@@ -146,11 +146,11 @@ namespace daxa
             chain = static_cast<void *>(&physical_device_ray_tracing_position_fetch_features_khr);
         }
 
-        if (extensions.extensions_present[extensions.physical_device_ray_tracing_invocation_reorder_nv])
+        if (extensions.extensions_present[extensions.physical_device_ray_tracing_invocation_reorder_ext])
         {
-            physical_device_ray_tracing_invocation_reorder_features_nv.pNext = chain;
-            physical_device_ray_tracing_invocation_reorder_features_nv.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_TRACING_INVOCATION_REORDER_FEATURES_NV;
-            chain = static_cast<void *>(&physical_device_ray_tracing_invocation_reorder_features_nv);
+            physical_device_ray_tracing_invocation_reorder_features_ext.pNext = chain;
+            physical_device_ray_tracing_invocation_reorder_features_ext.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_TRACING_INVOCATION_REORDER_FEATURES_EXT;
+            chain = static_cast<void *>(&physical_device_ray_tracing_invocation_reorder_features_ext);
         }
 
         if (extensions.extensions_present[extensions.physical_device_shader_atomic_float_ext])
@@ -188,11 +188,11 @@ namespace daxa
             chain = static_cast<void *>(&physical_device_line_rasterization_features_khr);
         }
 
-        if (extensions.extensions_present[extensions.physical_device_pipeline_library_group_handles_ext])
+        if (extensions.extensions_present[extensions.physical_device_pipeline_library_group_handles_khr])
         {
-            physical_device_pipeline_library_group_handles_ext.pNext = chain;
-            physical_device_pipeline_library_group_handles_ext.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PIPELINE_LIBRARY_GROUP_HANDLES_FEATURES_EXT;
-            chain = static_cast<void *>(&physical_device_pipeline_library_group_handles_ext);
+            physical_device_pipeline_library_group_handles_khr.pNext = chain;
+            physical_device_pipeline_library_group_handles_khr.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PIPELINE_LIBRARY_GROUP_HANDLES_FEATURES_KHR;
+            chain = static_cast<void *>(&physical_device_pipeline_library_group_handles_khr);
         }
 
         if (extensions.extensions_present[extensions.physical_device_present_id_khr])
@@ -216,8 +216,7 @@ namespace daxa
 
         conservative_rasterization = extensions.extensions_present[extensions.physical_device_conservative_rasterization_ext];
         swapchain = extensions.extensions_present[extensions.physical_device_swapchain_khr];
-        calibrated_timestamps = extensions.extensions_present[extensions.physical_device_calibrated_timestamps_khr] ||
-                                extensions.extensions_present[extensions.physical_device_calibrated_timestamps_ext];
+        calibrated_timestamps = extensions.extensions_present[extensions.physical_device_calibrated_timestamps_khr];
 
         shader_output_layer = extensions.extensions_present[extensions.physical_device_shader_viewport_index_layer_ext];
 
@@ -305,7 +304,7 @@ namespace daxa
         offsetof(PhysicalDeviceFeaturesStruct, physical_device_acceleration_structure_features_khr.descriptorBindingAccelerationStructureUpdateAfterBind),
         offsetof(PhysicalDeviceFeaturesStruct, physical_device_ray_query_features_khr.rayQuery),
 
-        offsetof(PhysicalDeviceFeaturesStruct, physical_device_ray_tracing_invocation_reorder_features_nv.rayTracingInvocationReorder),
+        offsetof(PhysicalDeviceFeaturesStruct, physical_device_ray_tracing_invocation_reorder_features_ext.rayTracingInvocationReorder),
     };
 
     constexpr static std::array DAXA_IMPLICIT_FEATURE_FLAG_RAY_TRACING_POSITION_FETCH_VK_FEATURES = std::array{
@@ -433,9 +432,9 @@ namespace daxa
         daxa_DeviceExplicitFeatureFlagBits flag = {};
     };
 
-    constexpr static std::array PHYSICAL_DEVICE_ROBUSTNESS_2_EXT_VK_FEATURES = std::array{
-        offsetof(PhysicalDeviceFeaturesStruct, physical_device_robustness2_features_ext.robustBufferAccess2),
-        offsetof(PhysicalDeviceFeaturesStruct, physical_device_robustness2_features_ext.robustImageAccess2),
+    constexpr static std::array PHYSICAL_DEVICE_ROBUSTNESS_2_KHR_VK_FEATURES = std::array{
+        offsetof(PhysicalDeviceFeaturesStruct, physical_device_robustness2_features_khr.robustBufferAccess2),
+        offsetof(PhysicalDeviceFeaturesStruct, physical_device_robustness2_features_khr.robustImageAccess2),
         offsetof(PhysicalDeviceFeaturesStruct, physical_device_features_2.features.robustBufferAccess),
     };
 
@@ -456,11 +455,11 @@ namespace daxa
     };
 
     constexpr static std::array PHYSICAL_DEVICE_PIPELINE_LIBRARY_GROUP_HANDLES_VK_FEATURES = std::array{
-        offsetof(PhysicalDeviceFeaturesStruct, physical_device_pipeline_library_group_handles_ext.pipelineLibraryGroupHandles),
+        offsetof(PhysicalDeviceFeaturesStruct, physical_device_pipeline_library_group_handles_khr.pipelineLibraryGroupHandles),
     };
 
     constexpr static std::array EXPLICIT_FEATURES = std::array{
-        ExplicitFeature{PHYSICAL_DEVICE_ROBUSTNESS_2_EXT_VK_FEATURES, DAXA_EXPLICIT_FEATURE_FLAG_ROBUSTNESS_2},
+        ExplicitFeature{PHYSICAL_DEVICE_ROBUSTNESS_2_KHR_VK_FEATURES, DAXA_EXPLICIT_FEATURE_FLAG_ROBUSTNESS_2},
         ExplicitFeature{PHYSICAL_DEVICE_BUFFER_DEVICE_ADDRESS_CAPTURE_REPLAY_VK_FEATURES, DAXA_EXPLICIT_FEATURE_FLAG_BUFFER_DEVICE_ADDRESS_CAPTURE_REPLAY},
         ExplicitFeature{PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_CAPTURE_REPLAY_VK_FEATURES, DAXA_EXPLICIT_FEATURE_FLAG_ACCELERATION_STRUCTURE_CAPTURE_REPLAY},
         ExplicitFeature{PHYSICAL_DEVICE_VK_MEMORY_MODEL_VK_FEATURES, DAXA_EXPLICIT_FEATURE_FLAG_VK_MEMORY_MODEL},
@@ -574,9 +573,9 @@ namespace daxa
 
         if (implicit_features & DAXA_IMPLICIT_FEATURE_FLAG_RAY_TRACING_INVOCATION_REORDER)
         {
-            physical_device_ray_tracing_invocation_reorder_properties_nv.pNext = chain;
-            physical_device_ray_tracing_invocation_reorder_properties_nv.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_TRACING_INVOCATION_REORDER_PROPERTIES_NV;
-            chain = static_cast<void *>(&physical_device_ray_tracing_invocation_reorder_properties_nv);
+            physical_device_ray_tracing_invocation_reorder_properties_ext.pNext = chain;
+            physical_device_ray_tracing_invocation_reorder_properties_ext.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_TRACING_INVOCATION_REORDER_PROPERTIES_EXT;
+            chain = static_cast<void *>(&physical_device_ray_tracing_invocation_reorder_properties_ext);
         }
 
         if (implicit_features & DAXA_IMPLICIT_FEATURE_FLAG_MESH_SHADER)
@@ -643,7 +642,7 @@ namespace daxa
             out->ray_tracing_invocation_reorder_properties.has_value = 1;
             std::memcpy(
                 &out->ray_tracing_invocation_reorder_properties.value,
-                r_cast<std::byte const *>(&properties_struct.physical_device_ray_tracing_invocation_reorder_properties_nv) + sizeof(void *) * 2, // skip sType and pNext
+                r_cast<std::byte const *>(&properties_struct.physical_device_ray_tracing_invocation_reorder_properties_ext) + sizeof(void *) * 2, // skip sType and pNext
                 sizeof(daxa_RayTracingInvocationReorderProperties));
         }
         if (out->implicit_features & DAXA_IMPLICIT_FEATURE_FLAG_MESH_SHADER)

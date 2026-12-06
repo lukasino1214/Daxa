@@ -46,7 +46,7 @@ namespace daxa
             physical_device_swapchain_khr,
             physical_device_conservative_rasterization_ext,
             physical_device_pipeline_library_khr,
-            physical_device_pipeline_library_group_handles_ext,
+            physical_device_pipeline_library_group_handles_khr,
             physical_device_ray_tracing_maintenance_1_khr,
             physical_device_deferred_host_operation_khr,
             physical_device_acceleration_structure_khr,
@@ -54,10 +54,10 @@ namespace daxa
             physical_device_ray_query_khr,
             physical_device_ray_tracing_position_fetch_khr,
             physical_device_extended_dynamic_state_3_ext,
-            physical_device_robustness2_ext,
+            physical_device_robustness2_khr,
             physical_device_shader_image_atomic_int64_ext,
             physical_device_mesh_shader_ext,
-            physical_device_ray_tracing_invocation_reorder_nv,
+            physical_device_ray_tracing_invocation_reorder_ext,
             physical_device_shader_atomic_float_ext,
             physical_device_shader_clock_khr,
             physical_device_host_image_copy_ext,
@@ -66,7 +66,6 @@ namespace daxa
             physical_device_present_id_khr,
             physical_device_present_wait_khr,
             physical_device_calibrated_timestamps_khr,
-            physical_device_calibrated_timestamps_ext,
             physical_device_cooperative_vector_nv,
             physical_device_shader_viewport_index_layer_ext,
             COUNT
@@ -75,7 +74,7 @@ namespace daxa
             VK_KHR_SWAPCHAIN_EXTENSION_NAME,
             VK_EXT_CONSERVATIVE_RASTERIZATION_EXTENSION_NAME,
             VK_KHR_PIPELINE_LIBRARY_EXTENSION_NAME,
-            VK_EXT_PIPELINE_LIBRARY_GROUP_HANDLES_EXTENSION_NAME,
+            VK_KHR_PIPELINE_LIBRARY_GROUP_HANDLES_EXTENSION_NAME,
             VK_KHR_RAY_TRACING_MAINTENANCE_1_EXTENSION_NAME,
             VK_KHR_DEFERRED_HOST_OPERATIONS_EXTENSION_NAME,
             VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME,
@@ -83,10 +82,10 @@ namespace daxa
             VK_KHR_RAY_QUERY_EXTENSION_NAME,
             VK_KHR_RAY_TRACING_POSITION_FETCH_EXTENSION_NAME,
             VK_EXT_EXTENDED_DYNAMIC_STATE_3_EXTENSION_NAME,
-            VK_EXT_ROBUSTNESS_2_EXTENSION_NAME,
+            VK_KHR_ROBUSTNESS_2_EXTENSION_NAME,
             VK_EXT_SHADER_IMAGE_ATOMIC_INT64_EXTENSION_NAME,
             VK_EXT_MESH_SHADER_EXTENSION_NAME,
-            VK_NV_RAY_TRACING_INVOCATION_REORDER_EXTENSION_NAME,
+            VK_EXT_RAY_TRACING_INVOCATION_REORDER_EXTENSION_NAME,
             VK_EXT_SHADER_ATOMIC_FLOAT_EXTENSION_NAME,
             VK_KHR_SHADER_CLOCK_EXTENSION_NAME,
             VK_EXT_HOST_IMAGE_COPY_EXTENSION_NAME,
@@ -95,7 +94,6 @@ namespace daxa
             VK_KHR_PRESENT_ID_EXTENSION_NAME,
             VK_KHR_PRESENT_WAIT_EXTENSION_NAME,
             VK_KHR_CALIBRATED_TIMESTAMPS_EXTENSION_NAME,
-            VK_EXT_CALIBRATED_TIMESTAMPS_EXTENSION_NAME,
             VK_NV_COOPERATIVE_VECTOR_EXTENSION_NAME,
             VK_EXT_SHADER_VIEWPORT_INDEX_LAYER_EXTENSION_NAME,
         };
@@ -122,7 +120,7 @@ namespace daxa
         VkPhysicalDeviceShaderFloat16Int8Features physical_device_shader_float16_int8_features = {};
         VkPhysicalDevice8BitStorageFeatures physical_device_8bit_storage_features = {};
         VkPhysicalDevice16BitStorageFeatures physical_device_16bit_storage_features = {};
-        VkPhysicalDeviceRobustness2FeaturesEXT physical_device_robustness2_features_ext = {};
+        VkPhysicalDeviceRobustness2FeaturesKHR physical_device_robustness2_features_khr = {};
         VkPhysicalDeviceVulkanMemoryModelFeatures physical_device_vulkan_memory_model_features = {};
         VkPhysicalDeviceShaderAtomicInt64Features physical_device_shader_atomic_int64_features = {};
         VkPhysicalDeviceShaderImageAtomicInt64FeaturesEXT physical_device_shader_image_atomic_int64_features_ext = {};
@@ -131,12 +129,12 @@ namespace daxa
         VkPhysicalDeviceRayTracingPipelineFeaturesKHR physical_device_ray_tracing_pipeline_features_khr = {};
         VkPhysicalDeviceRayQueryFeaturesKHR physical_device_ray_query_features_khr = {};
         VkPhysicalDeviceRayTracingPositionFetchFeaturesKHR physical_device_ray_tracing_position_fetch_features_khr = {};
-        VkPhysicalDeviceRayTracingInvocationReorderFeaturesNV physical_device_ray_tracing_invocation_reorder_features_nv = {};
+        VkPhysicalDeviceRayTracingInvocationReorderFeaturesEXT physical_device_ray_tracing_invocation_reorder_features_ext = {};
         VkPhysicalDeviceShaderAtomicFloatFeaturesEXT physical_device_shader_atomic_float_features_ext = {};
         VkPhysicalDeviceShaderClockFeaturesKHR physical_device_shader_clock_features_khr = {};
         VkPhysicalDeviceHostImageCopyFeaturesEXT physical_device_host_image_copy_features_ext = {};
         VkPhysicalDeviceLineRasterizationFeaturesKHR physical_device_line_rasterization_features_khr = {};
-        VkPhysicalDevicePipelineLibraryGroupHandlesFeaturesEXT physical_device_pipeline_library_group_handles_ext = {};
+        VkPhysicalDevicePipelineLibraryGroupHandlesFeaturesKHR physical_device_pipeline_library_group_handles_khr = {};
         VkPhysicalDeviceShaderDemoteToHelperInvocationFeatures physical_device_shader_demote_to_helper_invocation_features = {};
         VkPhysicalDevicePresentIdFeaturesKHR physical_device_present_id_features_khr = {};
         VkPhysicalDevicePresentWaitFeaturesKHR physical_device_present_wait_features_khr = {};
@@ -161,7 +159,7 @@ namespace daxa
     {
         VkPhysicalDeviceRayTracingPipelinePropertiesKHR physical_device_ray_tracing_pipeline_properties_khr = {};
         VkPhysicalDeviceAccelerationStructurePropertiesKHR physical_device_acceleration_structure_properties_khr = {};
-        VkPhysicalDeviceRayTracingInvocationReorderPropertiesNV physical_device_ray_tracing_invocation_reorder_properties_nv = {};
+        VkPhysicalDeviceRayTracingInvocationReorderPropertiesEXT physical_device_ray_tracing_invocation_reorder_properties_ext = {};
         VkPhysicalDeviceMeshShaderPropertiesEXT physical_device_mesh_shader_properties_ext = {};
         VkPhysicalDeviceHostImageCopyPropertiesEXT physical_device_host_image_copy_properties_ext = {};
         VkPhysicalDeviceSubgroupSizeControlProperties physical_device_subgroup_size_control_properties = {};
