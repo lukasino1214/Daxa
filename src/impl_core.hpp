@@ -58,6 +58,7 @@
 #include <vulkan/vulkan.h>
 #include <vk_mem_alloc.h>
 #include <daxa/c/daxa.h>
+#include "impl_allocator.hpp"
 
 using namespace daxa;
 

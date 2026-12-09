@@ -17,6 +17,8 @@ struct daxa_ImplInstance final : ImplHandle
     InstanceInfo info = {};
     std::string engine_name = {};
     std::string app_name = {};
+    // Copy of the user allocator, info.allocator points here (or is null).
+    daxa_AllocatorCallbacks allocator = {};
     VkInstance vk_instance = {};
 
     // VK_KHR_get_surface_capabilities2 (required instance extension).

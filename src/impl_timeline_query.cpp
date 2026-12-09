@@ -24,7 +24,7 @@ auto daxa_dvc_create_timeline_query_pool(daxa_Device device, daxa_TimelineQueryP
         .queryCount = ret.info.query_count,
         .pipelineStatistics = {},
     };
-    auto result = static_cast<daxa_Result>(vkCreateQueryPool(ret.device->vk_device, &vk_query_pool_create_info, nullptr, &ret.vk_timeline_query_pool));
+    auto result = static_cast<daxa_Result>(vkCreateQueryPool(ret.device->vk_device, &vk_query_pool_create_info, daxa_vk_alloc(), &ret.vk_timeline_query_pool));
     _DAXA_RETURN_IF_ERROR(result, result);
     vkResetQueryPool(ret.device->vk_device, ret.vk_timeline_query_pool, 0, ret.info.query_count);
     if ((ret.device->instance->info.flags & InstanceFlagBits::DEBUG_UTILS) != InstanceFlagBits::NONE && !ret.info.name.empty())
@@ -40,7 +40,7 @@ auto daxa_dvc_create_timeline_query_pool(daxa_Device device, daxa_TimelineQueryP
     }
     ret.ref_count = 1;
     device->inc_child_refcnt();
-    *out_tqp = new daxa_ImplTimelineQueryPool{};
+    *out_tqp = daxa_new<daxa_ImplTimelineQueryPool>();
     **out_tqp = std::move(ret);
     return DAXA_RESULT_SUCCESS;
 }
@@ -109,7 +109,7 @@ void daxa_ImplTimelineQueryPool::zero_ref_callback(ImplHandle const * handle)
     self->device->dec_child_refcnt(
         daxa_ImplDevice::zero_ref_callback,
         self->device->instance);
-    delete self;
+    daxa_delete(self);
 }
 
 // --- End Internals ---

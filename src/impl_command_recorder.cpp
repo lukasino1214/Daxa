@@ -1193,11 +1193,11 @@ auto daxa_cmd_complete_current_commands(
     _DAXA_RETURN_IF_ERROR(result, result);
 
     self->device->inc_child_refcnt();
-    *out_executable_cmds = new daxa_ImplExecutableCommandList{
+    *out_executable_cmds = daxa_new<daxa_ImplExecutableCommandList>(daxa_ImplExecutableCommandList{
         .device = self->device,
         .info = self->info,
         .command_arena = self->command_arena,
-    };
+    });
     self->current_pipeline = daxa_ImplCommandRecorder::NoPipeline{};
     self->command_arena = {};
 
@@ -1270,7 +1270,7 @@ auto daxa_dvc_create_command_recorder(daxa_Device device, daxa_CommandRecorderIn
     // ret.device->gpu_sro_table.lifetime_lock.lock_shared();
     ret.ref_count = 1;
     device->inc_child_refcnt();
-    *out_cmd_list = new daxa_ImplCommandRecorder{};
+    *out_cmd_list = daxa_new<daxa_ImplCommandRecorder>();
     **out_cmd_list = std::move(ret);
     return DAXA_RESULT_SUCCESS;
 }
@@ -1305,7 +1305,7 @@ void daxa_ImplCommandRecorder::zero_ref_callback(ImplHandle const * handle)
     self->device->dec_child_refcnt(
         &daxa_ImplDevice::zero_ref_callback,
         self->device->instance);
-    delete self;
+    daxa_delete(self);
 }
 
 void daxa_ImplExecutableCommandList::zero_ref_callback(ImplHandle const * handle)
@@ -1321,7 +1321,7 @@ void daxa_ImplExecutableCommandList::zero_ref_callback(ImplHandle const * handle
     self->device->dec_child_refcnt(
         &daxa_ImplDevice::zero_ref_callback,
         self->device->instance);
-    delete self;
+    daxa_delete(self);
 }
 
 // --- End Internals ---

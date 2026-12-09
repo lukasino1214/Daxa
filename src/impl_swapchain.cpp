@@ -101,7 +101,7 @@ auto daxa_dvc_create_swapchain(daxa_Device device, daxa_SwapchainInfo const * in
     _DAXA_RETURN_IF_ERROR(result, result);
 
     ret.ref_count = 1;
-    *out_swapchain = new daxa_ImplSwapchain{};
+    *out_swapchain = daxa_new<daxa_ImplSwapchain>();
     **out_swapchain = std::move(ret);
     return DAXA_RESULT_SUCCESS;
 }
@@ -324,7 +324,7 @@ auto daxa_ImplSwapchain::recreate() -> daxa_Result
     // We must destroy the old swapchain and then create the new one fresh.
     if (this->vk_swapchain)
     {
-        vkDestroySwapchainKHR(this->device->vk_device, this->vk_swapchain, nullptr);
+        vkDestroySwapchainKHR(this->device->vk_device, this->vk_swapchain, daxa_vk_alloc());
         this->vk_swapchain = VK_NULL_HANDLE;
     }
 
@@ -360,7 +360,7 @@ auto daxa_ImplSwapchain::recreate() -> daxa_Result
         result = static_cast<daxa_Result>(vkCreateSwapchainKHR(
             this->device->vk_device,
             &swapchain_create_info,
-            nullptr,
+            daxa_vk_alloc(),
             &this->vk_swapchain));
     }
     _DAXA_RETURN_IF_ERROR(result, result)
@@ -371,7 +371,7 @@ auto daxa_ImplSwapchain::recreate() -> daxa_Result
         {
             if (this->vk_swapchain)
             {
-                vkDestroySwapchainKHR(this->device->vk_device, this->vk_swapchain, nullptr);
+                vkDestroySwapchainKHR(this->device->vk_device, this->vk_swapchain, daxa_vk_alloc());
                 // Callers run full_cleanup after a failed recreate, which must not destroy these again.
                 this->vk_swapchain = VK_NULL_HANDLE;
             }
@@ -471,11 +471,11 @@ void daxa_ImplSwapchain::full_cleanup()
     {
         // Due to wsi limitations we need to wait idle before destroying the swapchain.
         vkDeviceWaitIdle(this->device->vk_device);
-        vkDestroySwapchainKHR(this->device->vk_device, this->vk_swapchain, nullptr);
+        vkDestroySwapchainKHR(this->device->vk_device, this->vk_swapchain, daxa_vk_alloc());
     }
     if (this->vk_surface != VK_NULL_HANDLE)
     {
-        vkDestroySurfaceKHR(this->device->instance->vk_instance, this->vk_surface, nullptr);
+        vkDestroySurfaceKHR(this->device->instance->vk_instance, this->vk_surface, daxa_vk_alloc());
     }
     if (this->device != nullptr)
     {
@@ -492,7 +492,7 @@ auto daxa_ImplSwapchain::recreate_surface() -> daxa_Result
 {
     if (this->vk_surface != nullptr)
     {
-        vkDestroySurfaceKHR(this->device->instance->vk_instance, this->vk_surface, nullptr);
+        vkDestroySurfaceKHR(this->device->instance->vk_instance, this->vk_surface, daxa_vk_alloc());
     }
 
     return create_surface(
@@ -508,7 +508,7 @@ void daxa_ImplSwapchain::zero_ref_callback(ImplHandle const * handle)
     {
         self->full_cleanup();
     }
-    delete self;
+    daxa_delete(self);
 }
 
 // --- End Internals ---

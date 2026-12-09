@@ -66,11 +66,11 @@ namespace daxa
             {
                 if (this->vk_descriptor_pool)
                 {
-                    vkDestroyDescriptorPool(device, this->vk_descriptor_pool, nullptr);
+                    vkDestroyDescriptorPool(device, this->vk_descriptor_pool, daxa_vk_alloc());
                 }
                 if (this->vk_descriptor_set_layout)
                 {
-                    vkDestroyDescriptorSetLayout(device, this->vk_descriptor_set_layout, nullptr);
+                    vkDestroyDescriptorSetLayout(device, this->vk_descriptor_set_layout, daxa_vk_alloc());
                 }
             }
         };
@@ -151,7 +151,7 @@ namespace daxa
             .pPoolSizes = pool_sizes.data(),
         };
 
-        result = static_cast<daxa_Result>(vkCreateDescriptorPool(device, &vk_descriptor_pool_create_info, nullptr, &this->vk_descriptor_pool));
+        result = static_cast<daxa_Result>(vkCreateDescriptorPool(device, &vk_descriptor_pool_create_info, daxa_vk_alloc(), &this->vk_descriptor_pool));
         _DAXA_RETURN_IF_ERROR(result, result)
 
         if (vkSetDebugUtilsObjectNameEXT != nullptr)
@@ -254,7 +254,7 @@ namespace daxa
             .pBindings = descriptor_set_layout_bindings.data(),
         };
 
-        result = static_cast<daxa_Result>(vkCreateDescriptorSetLayout(device, &vk_descriptor_set_layout_create_info, nullptr, &this->vk_descriptor_set_layout));
+        result = static_cast<daxa_Result>(vkCreateDescriptorSetLayout(device, &vk_descriptor_set_layout_create_info, daxa_vk_alloc(), &this->vk_descriptor_set_layout));
         _DAXA_RETURN_IF_ERROR(result, result)
 
         if (vkSetDebugUtilsObjectNameEXT != nullptr)
@@ -305,7 +305,7 @@ namespace daxa
             .pPushConstantRanges = nullptr,
         };
 
-        result = static_cast<daxa_Result>(vkCreatePipelineLayout(device, &vk_pipeline_create_info, nullptr, pipeline_layouts.data()));
+        result = static_cast<daxa_Result>(vkCreatePipelineLayout(device, &vk_pipeline_create_info, daxa_vk_alloc(), pipeline_layouts.data()));
         _DAXA_RETURN_IF_ERROR(result, result)
 
         if (vkSetDebugUtilsObjectNameEXT != nullptr)
@@ -330,7 +330,7 @@ namespace daxa
             };
             vk_pipeline_create_info.pushConstantRangeCount = 1;
             vk_pipeline_create_info.pPushConstantRanges = &vk_push_constant_range;
-            result = static_cast<daxa_Result>(vkCreatePipelineLayout(device, &vk_pipeline_create_info, nullptr, &pipeline_layouts.at(i)));
+            result = static_cast<daxa_Result>(vkCreatePipelineLayout(device, &vk_pipeline_create_info, daxa_vk_alloc(), &pipeline_layouts.at(i)));
             _DAXA_RETURN_IF_ERROR(result, result)
 
             if (vkSetDebugUtilsObjectNameEXT != nullptr)
@@ -421,11 +421,11 @@ namespace daxa
         DAXA_DBG_ASSERT_TRUE_M(sampler_slots.free_index_stack.size() == sampler_slots.next_index, print_remaining("Detected leaked samplers; not all samplers have been destroyed before destroying the device;", sampler_slots));
         for (usize i = 0; i < DAXA_PIPELINE_LAYOUT_COUNT; ++i)
         {
-            vkDestroyPipelineLayout(device, pipeline_layouts.at(i), nullptr);
+            vkDestroyPipelineLayout(device, pipeline_layouts.at(i), daxa_vk_alloc());
         }
-        vkDestroyDescriptorSetLayout(device, this->vk_descriptor_set_layout, nullptr);
+        vkDestroyDescriptorSetLayout(device, this->vk_descriptor_set_layout, daxa_vk_alloc());
         vkResetDescriptorPool(device, this->vk_descriptor_pool, {});
-        vkDestroyDescriptorPool(device, this->vk_descriptor_pool, nullptr);
+        vkDestroyDescriptorPool(device, this->vk_descriptor_pool, daxa_vk_alloc());
     }
 
     void write_descriptor_set_sampler(VkDevice vk_device, VkDescriptorSet vk_descriptor_set, VkSampler vk_sampler, u32 index)

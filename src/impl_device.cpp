@@ -98,7 +98,7 @@ auto daxa_ImplDevice::ImplQueue::initialize(VkDevice a_vk_device) -> daxa_Result
     }
     _DAXA_RETURN_IF_ERROR(result, result)
 
-    result = static_cast<daxa_Result>(vkCreateSemaphore(a_vk_device, &vk_semaphore_create_info, nullptr, &this->gpu_queue_local_timeline));
+    result = static_cast<daxa_Result>(vkCreateSemaphore(a_vk_device, &vk_semaphore_create_info, daxa_vk_alloc(), &this->gpu_queue_local_timeline));
     _DAXA_RETURN_IF_ERROR(result, result)
 
     return result;
@@ -108,7 +108,7 @@ void daxa_ImplDevice::ImplQueue::cleanup(VkDevice device)
 {
     if (this->gpu_queue_local_timeline)
     {
-        vkDestroySemaphore(device, this->gpu_queue_local_timeline, nullptr);
+        vkDestroySemaphore(device, this->gpu_queue_local_timeline, daxa_vk_alloc());
     }
 }
 
@@ -169,7 +169,7 @@ auto create_buffer_helper(daxa_Device self, daxa_BufferInfo const * info, daxa_B
             self->gpu_sro_table.buffer_slots.unsafe_destroy_zombie_slot(id);
             if (hot_data.vk_buffer)
             {
-                vkDestroyBuffer(self->vk_device, hot_data.vk_buffer, nullptr);
+                vkDestroyBuffer(self->vk_device, hot_data.vk_buffer, daxa_vk_alloc());
             }
         }
     };
@@ -241,7 +241,7 @@ auto create_buffer_helper(daxa_Device self, daxa_BufferInfo const * info, daxa_B
         ret.info.memory_flags = opt_memory_block->info.flags;
 
         ret.opt_memory_block = opt_memory_block;
-        result = static_cast<daxa_Result>(vkCreateBuffer(self->vk_device, &vk_buffer_create_info, nullptr, &hot_data.vk_buffer));
+        result = static_cast<daxa_Result>(vkCreateBuffer(self->vk_device, &vk_buffer_create_info, daxa_vk_alloc(), &hot_data.vk_buffer));
         _DAXA_RETURN_IF_ERROR(result, result)
 
         result = static_cast<daxa_Result>(vmaBindBufferMemory2(
@@ -324,7 +324,7 @@ auto create_image_helper(daxa_Device self, daxa_ImageInfo const * info, daxa_Ima
         {
             if (ret.view_slot.vk_image_view)
             {
-                vkDestroyImageView(self->vk_device, ret.view_slot.vk_image_view, nullptr);
+                vkDestroyImageView(self->vk_device, ret.view_slot.vk_image_view, daxa_vk_alloc());
             }
             if (ret.vk_image)
             {
@@ -400,7 +400,7 @@ auto create_image_helper(daxa_Device self, daxa_ImageInfo const * info, daxa_Ima
         _DAXA_RETURN_IF_ERROR(result, DAXA_RESULT_FAILED_TO_CREATE_IMAGE);
 
         vk_image_view_create_info.image = ret.vk_image;
-        result = static_cast<daxa_Result>(vkCreateImageView(self->vk_device, &vk_image_view_create_info, nullptr, &ret.view_slot.vk_image_view));
+        result = static_cast<daxa_Result>(vkCreateImageView(self->vk_device, &vk_image_view_create_info, daxa_vk_alloc(), &ret.view_slot.vk_image_view));
         _DAXA_RETURN_IF_ERROR(result, DAXA_RESULT_FAILED_TO_CREATE_DEFAULT_IMAGE_VIEW);
     }
     else
@@ -419,7 +419,7 @@ auto create_image_helper(daxa_Device self, daxa_ImageInfo const * info, daxa_Ima
         ret.info.memory_flags = opt_memory_block->info.flags;
 
         ret.opt_memory_block = opt_memory_block;
-        result = static_cast<daxa_Result>(vkCreateImage(self->vk_device, &vk_image_create_info, nullptr, &ret.vk_image));
+        result = static_cast<daxa_Result>(vkCreateImage(self->vk_device, &vk_image_create_info, daxa_vk_alloc(), &ret.vk_image));
         _DAXA_RETURN_IF_ERROR(result, DAXA_RESULT_FAILED_TO_CREATE_IMAGE);
 
         result = static_cast<daxa_Result>(vmaBindImageMemory2(
@@ -432,7 +432,7 @@ auto create_image_helper(daxa_Device self, daxa_ImageInfo const * info, daxa_Ima
         _DAXA_RETURN_IF_ERROR(result, result);
 
         vk_image_view_create_info.image = ret.vk_image;
-        result = static_cast<daxa_Result>(vkCreateImageView(self->vk_device, &vk_image_view_create_info, nullptr, &ret.view_slot.vk_image_view));
+        result = static_cast<daxa_Result>(vkCreateImageView(self->vk_device, &vk_image_view_create_info, daxa_vk_alloc(), &ret.view_slot.vk_image_view));
         _DAXA_RETURN_IF_ERROR(result, DAXA_RESULT_FAILED_TO_CREATE_DEFAULT_IMAGE_VIEW);
 
         opt_memory_block->inc_child_refcnt();
@@ -568,7 +568,7 @@ auto create_acceleration_structure_helper(
         .type = vk_as_type,
         .deviceAddress = {},
     };
-    result = static_cast<daxa_Result>(self->vkCreateAccelerationStructureKHR(self->vk_device, &vk_create_info, nullptr, &hot_data.vk_acceleration_structure));
+    result = static_cast<daxa_Result>(self->vkCreateAccelerationStructureKHR(self->vk_device, &vk_create_info, daxa_vk_alloc(), &hot_data.vk_acceleration_structure));
     _DAXA_RETURN_IF_ERROR(result, result);
 
     auto vk_acceleration_structure_device_address_info_khr = VkAccelerationStructureDeviceAddressInfoKHR{
@@ -1063,7 +1063,7 @@ auto daxa_dvc_create_image_view(daxa_Device self, daxa_ImageViewInfo const * inf
             self->gpu_sro_table.image_slots.unsafe_destroy_zombie_slot(id);
             if (image_slot.view_slot.vk_image_view)
             {
-                vkDestroyImageView(self->vk_device, image_slot.view_slot.vk_image_view, nullptr);
+                vkDestroyImageView(self->vk_device, image_slot.view_slot.vk_image_view, daxa_vk_alloc());
             }
         }
     };
@@ -1108,7 +1108,7 @@ auto daxa_dvc_create_image_view(daxa_Device self, daxa_ImageViewInfo const * inf
         },
         .subresourceRange = make_subresource_range(slice, parent_image_slot.aspect_flags),
     };
-    result = static_cast<daxa_Result>(vkCreateImageView(self->vk_device, &vk_image_view_create_info, nullptr, &ret.vk_image_view));
+    result = static_cast<daxa_Result>(vkCreateImageView(self->vk_device, &vk_image_view_create_info, daxa_vk_alloc(), &ret.vk_image_view));
     _DAXA_RETURN_IF_ERROR(result, DAXA_RESULT_FAILED_TO_CREATE_IMAGE_VIEW);
     if ((self->instance->info.flags & InstanceFlagBits::DEBUG_UTILS) != InstanceFlagBits::NONE && info->name.size != 0)
     {
@@ -1160,7 +1160,7 @@ auto daxa_dvc_create_sampler(daxa_Device self, daxa_SamplerInfo const * info, da
             self->gpu_sro_table.sampler_slots.unsafe_destroy_zombie_slot(id);
             if (ret.vk_sampler)
             {
-                vkDestroySampler(self->vk_device, ret.vk_sampler, nullptr);
+                vkDestroySampler(self->vk_device, ret.vk_sampler, daxa_vk_alloc());
             }
         }
     };
@@ -1194,7 +1194,7 @@ auto daxa_dvc_create_sampler(daxa_Device self, daxa_SamplerInfo const * info, da
         .unnormalizedCoordinates = static_cast<VkBool32>(ret.info.enable_unnormalized_coordinates),
     };
 
-    result = static_cast<daxa_Result>(vkCreateSampler(self->vk_device, &vk_sampler_create_info, nullptr, &ret.vk_sampler));
+    result = static_cast<daxa_Result>(vkCreateSampler(self->vk_device, &vk_sampler_create_info, daxa_vk_alloc(), &ret.vk_sampler));
     _DAXA_RETURN_IF_ERROR(result, DAXA_RESULT_FAILED_TO_CREATE_SAMPLER)
 
     if ((self->instance->info.flags & InstanceFlagBits::DEBUG_UTILS) != InstanceFlagBits::NONE && info->name.size != 0)
@@ -1809,25 +1809,25 @@ auto daxa_dvc_collect_garbage(daxa_Device self) -> daxa_Result
         self->pipeline_zombies,
         [&](auto & pipeline_zombie)
         {
-            vkDestroyPipeline(self->vk_device, pipeline_zombie.vk_pipeline, nullptr);
+            vkDestroyPipeline(self->vk_device, pipeline_zombie.vk_pipeline, daxa_vk_alloc());
         });
     check_and_cleanup_gpu_resources(
         self->semaphore_zombies,
         [&](auto & semaphore_zombie)
         {
-            vkDestroySemaphore(self->vk_device, semaphore_zombie.vk_semaphore, nullptr);
+            vkDestroySemaphore(self->vk_device, semaphore_zombie.vk_semaphore, daxa_vk_alloc());
         });
     check_and_cleanup_gpu_resources(
         self->split_barrier_zombies,
         [&](auto & split_barrier_zombie)
         {
-            vkDestroyEvent(self->vk_device, split_barrier_zombie.vk_event, nullptr);
+            vkDestroyEvent(self->vk_device, split_barrier_zombie.vk_event, daxa_vk_alloc());
         });
     check_and_cleanup_gpu_resources(
         self->timeline_query_pool_zombies,
         [&](auto & timeline_query_pool_zombie)
         {
-            vkDestroyQueryPool(self->vk_device, timeline_query_pool_zombie.vk_timeline_query_pool, nullptr);
+            vkDestroyQueryPool(self->vk_device, timeline_query_pool_zombie.vk_timeline_query_pool, daxa_vk_alloc());
         });
     check_and_cleanup_gpu_resources(
         self->memory_block_zombies,
@@ -1858,7 +1858,7 @@ auto daxa_dvc_report_supported_present_modes(daxa_Device device, daxa_NativeWind
     _DAXA_RETURN_IF_ERROR(result, result);
     defer
     {
-        vkDestroySurfaceKHR(device->instance->vk_instance, surface, nullptr);
+        vkDestroySurfaceKHR(device->instance->vk_instance, surface, daxa_vk_alloc());
     };
 
     u32 reported_present_mode_count = 0;
@@ -1921,7 +1921,7 @@ auto daxa_dvc_report_supported_image_formats(daxa_Device device, daxa_NativeWind
     _DAXA_RETURN_IF_ERROR(result, result);
     defer
     {
-        vkDestroySurfaceKHR(device->instance->vk_instance, surface, nullptr);
+        vkDestroySurfaceKHR(device->instance->vk_instance, surface, daxa_vk_alloc());
     };
 
     auto const vkGetPhysicalDeviceSurfaceFormats2KHR = device->instance->vkGetPhysicalDeviceSurfaceFormats2KHR;
@@ -2179,14 +2179,14 @@ auto daxa_ImplDevice::create_2(daxa_Instance instance, daxa_DeviceInfo2 const & 
     };
     {
         DAXA_PROFILE_SCOPE("vkCreateDevice");
-        result = static_cast<daxa_Result>(vkCreateDevice(self->vk_physical_device, &device_ci, nullptr, &self->vk_device));
+        result = static_cast<daxa_Result>(vkCreateDevice(self->vk_physical_device, &device_ci, daxa_vk_alloc(), &self->vk_device));
     }
     _DAXA_RETURN_IF_ERROR(result, result)
     defer
     {
         if (result != DAXA_RESULT_SUCCESS && self->vk_device)
         {
-            vkDestroyDevice(self->vk_device, nullptr);
+            vkDestroyDevice(self->vk_device, daxa_vk_alloc());
         }
     };
 
@@ -2305,14 +2305,14 @@ auto daxa_ImplDevice::create_2(daxa_Instance instance, daxa_DeviceInfo2 const & 
         .queueFamilyIndex = self->get_queue(DAXA_QUEUE_MAIN).vk_queue_type_index,
     };
 
-    result = static_cast<daxa_Result>(vkCreateCommandPool(self->vk_device, &vk_command_pool_create_info, nullptr, &init_cmd_pool));
+    result = static_cast<daxa_Result>(vkCreateCommandPool(self->vk_device, &vk_command_pool_create_info, daxa_vk_alloc(), &init_cmd_pool));
     _DAXA_RETURN_IF_ERROR(result, result)
     defer
     {
         // Should always be destroyed at end of function!
         if (init_cmd_pool)
         {
-            vkDestroyCommandPool(self->vk_device, init_cmd_pool, nullptr);
+            vkDestroyCommandPool(self->vk_device, init_cmd_pool, daxa_vk_alloc());
         }
     };
 
@@ -2378,7 +2378,7 @@ auto daxa_ImplDevice::create_2(daxa_Instance instance, daxa_DeviceInfo2 const & 
         .physicalDevice = self->vk_physical_device,
         .device = self->vk_device,
         .preferredLargeHeapBlockSize = 0, // Sets it to lib internal default (256MiB).
-        .pAllocationCallbacks = nullptr,
+        .pAllocationCallbacks = daxa_vk_alloc(),
         .pDeviceMemoryCallbacks = nullptr,
         .pHeapSizeLimit = nullptr,
         .pVulkanFunctions = &vma_vulkan_functions,
@@ -2405,11 +2405,11 @@ auto daxa_ImplDevice::create_2(daxa_Instance instance, daxa_DeviceInfo2 const & 
             }
             if (self->vk_null_image_view)
             {
-                vkDestroyImageView(self->vk_device, self->vk_null_image_view, nullptr);
+                vkDestroyImageView(self->vk_device, self->vk_null_image_view, daxa_vk_alloc());
             }
             if (self->vk_null_sampler)
             {
-                vkDestroySampler(self->vk_device, self->vk_null_sampler, nullptr);
+                vkDestroySampler(self->vk_device, self->vk_null_sampler, daxa_vk_alloc());
             }
             if (self->buffer_device_address_buffer)
             {
@@ -2533,7 +2533,7 @@ auto daxa_ImplDevice::create_2(daxa_Instance instance, daxa_DeviceInfo2 const & 
             },
         };
 
-        result = static_cast<daxa_Result>(vkCreateImageView(self->vk_device, &vk_image_view_create_info, nullptr, &self->vk_null_image_view));
+        result = static_cast<daxa_Result>(vkCreateImageView(self->vk_device, &vk_image_view_create_info, daxa_vk_alloc(), &self->vk_null_image_view));
         _DAXA_RETURN_IF_ERROR(result, DAXA_RESULT_FAILED_TO_CREATE_NULL_IMAGE_VIEW)
 
         if ((self->instance->info.flags & InstanceFlagBits::DEBUG_UTILS) != InstanceFlagBits::NONE)
@@ -2622,7 +2622,7 @@ auto daxa_ImplDevice::create_2(daxa_Instance instance, daxa_DeviceInfo2 const & 
             .borderColor = VK_BORDER_COLOR_FLOAT_OPAQUE_BLACK,
             .unnormalizedCoordinates = VK_FALSE,
         };
-        result = static_cast<daxa_Result>(vkCreateSampler(self->vk_device, &vk_sampler_create_info, nullptr, &self->vk_null_sampler));
+        result = static_cast<daxa_Result>(vkCreateSampler(self->vk_device, &vk_sampler_create_info, daxa_vk_alloc(), &self->vk_null_sampler));
         _DAXA_RETURN_IF_ERROR(result, DAXA_RESULT_FAILED_TO_CREATE_NULL_SAMPLER)
 
         if ((self->instance->info.flags & InstanceFlagBits::DEBUG_UTILS) != InstanceFlagBits::NONE)
@@ -2875,7 +2875,7 @@ auto daxa_ImplDevice::new_swapchain_image(VkImage swapchain_image, VkFormat form
     ret.swapchain_image_index = static_cast<i32>(index);
 
     ret.info = *r_cast<daxa_ImageInfo const *>(&image_info);
-    result = static_cast<daxa_Result>(vkCreateImageView(vk_device, &view_ci, nullptr, &ret.view_slot.vk_image_view));
+    result = static_cast<daxa_Result>(vkCreateImageView(vk_device, &view_ci, daxa_vk_alloc(), &ret.view_slot.vk_image_view));
     _DAXA_RETURN_IF_ERROR(result, result)
 
     if ((this->instance->info.flags & InstanceFlagBits::DEBUG_UTILS) != InstanceFlagBits::NONE && !image_info.name.empty())
@@ -2923,7 +2923,7 @@ void daxa_ImplDevice::cleanup_buffer(BufferId id)
     }
     if (buffer_slot.opt_memory_block != nullptr)
     {
-        vkDestroyBuffer(this->vk_device, hot_data.vk_buffer, {});
+        vkDestroyBuffer(this->vk_device, hot_data.vk_buffer, daxa_vk_alloc());
     }
     else
     {
@@ -2946,12 +2946,12 @@ void daxa_ImplDevice::cleanup_image(ImageId id)
             std::bit_cast<ImageUsageFlags>(image_slot.info.usage),
             gid.index);
     }
-    vkDestroyImageView(vk_device, image_slot.view_slot.vk_image_view, nullptr);
+    vkDestroyImageView(vk_device, image_slot.view_slot.vk_image_view, daxa_vk_alloc());
     if (image_slot.swapchain_image_index == NOT_OWNED_BY_SWAPCHAIN)
     {
         if (image_slot.opt_memory_block != nullptr)
         {
-            vkDestroyImage(this->vk_device, image_slot.vk_image, {});
+            vkDestroyImage(this->vk_device, image_slot.vk_image, daxa_vk_alloc());
         }
         else
         {
@@ -2970,7 +2970,7 @@ void daxa_ImplDevice::cleanup_image_view(ImageViewId id)
         // https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkDescriptorBindingFlagBits.html
         write_descriptor_set_image(this->vk_device, this->gpu_sro_table.vk_descriptor_set, this->vk_null_image_view, ImageUsageFlagBits::SHADER_STORAGE | ImageUsageFlagBits::SHADER_SAMPLED, std::bit_cast<daxa::ImageViewId>(id).index);
     }
-    vkDestroyImageView(vk_device, image_slot.vk_image_view, nullptr);
+    vkDestroyImageView(vk_device, image_slot.vk_image_view, daxa_vk_alloc());
     gpu_sro_table.image_slots.unsafe_destroy_zombie_slot(std::bit_cast<GPUResourceId>(id));
 }
 
@@ -2982,7 +2982,7 @@ void daxa_ImplDevice::cleanup_sampler(SamplerId id)
         // https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkDescriptorBindingFlagBits.html
         write_descriptor_set_sampler(this->vk_device, this->gpu_sro_table.vk_descriptor_set, this->vk_null_sampler, std::bit_cast<GPUResourceId>(id).index);
     }
-    vkDestroySampler(this->vk_device, sampler_slot.vk_sampler, nullptr);
+    vkDestroySampler(this->vk_device, sampler_slot.vk_sampler, daxa_vk_alloc());
     gpu_sro_table.sampler_slots.unsafe_destroy_zombie_slot(std::bit_cast<GPUResourceId>(id));
 }
 
@@ -2991,14 +2991,14 @@ void daxa_ImplDevice::cleanup_tlas(TlasId id)
     ImplTlasSlot::HotData const & hot_data = this->gpu_sro_table.tlas_slots.unsafe_get_hot(std::bit_cast<GPUResourceId>(id));
     // TODO(Raytracing): Add null acceleration structure:
     // write_descriptor_set_acceleration_structure(this->vk_device, this->gpu_sro_table.vk_descriptor_set, this->vk_null_acceleration_structure, std::bit_cast<GPUResourceId>(id).index);
-    this->vkDestroyAccelerationStructureKHR(this->vk_device, hot_data.vk_acceleration_structure, nullptr);
+    this->vkDestroyAccelerationStructureKHR(this->vk_device, hot_data.vk_acceleration_structure, daxa_vk_alloc());
     gpu_sro_table.tlas_slots.unsafe_destroy_zombie_slot(std::bit_cast<GPUResourceId>(id));
 }
 
 void daxa_ImplDevice::cleanup_blas(BlasId id)
 {
     ImplBlasSlot::HotData const & hot_data = this->gpu_sro_table.blas_slots.unsafe_get_hot(std::bit_cast<GPUResourceId>(id));
-    this->vkDestroyAccelerationStructureKHR(this->vk_device, hot_data.vk_acceleration_structure, nullptr);
+    this->vkDestroyAccelerationStructureKHR(this->vk_device, hot_data.vk_acceleration_structure, daxa_vk_alloc());
     gpu_sro_table.blas_slots.unsafe_destroy_zombie_slot(std::bit_cast<GPUResourceId>(id));
 }
 
@@ -3075,17 +3075,17 @@ void daxa_ImplDevice::zero_ref_callback(ImplHandle const * handle)
     vmaDestroyImage(self->vma_allocator, self->vk_null_image, self->vk_null_image_vma_allocation);
     vmaDestroyBuffer(self->vma_allocator, self->vk_null_buffer, self->vk_null_buffer_vma_allocation);
     vmaDestroyAllocator(self->vma_allocator);
-    vkDestroySampler(self->vk_device, self->vk_null_sampler, nullptr);
-    vkDestroyImageView(self->vk_device, self->vk_null_image_view, nullptr);
+    vkDestroySampler(self->vk_device, self->vk_null_sampler, daxa_vk_alloc());
+    vkDestroyImageView(self->vk_device, self->vk_null_image_view, daxa_vk_alloc());
     for (auto & queue : self->queues)
     {
         queue.cleanup(self->vk_device);
     }
-    vkDestroyDevice(self->vk_device, nullptr);
+    vkDestroyDevice(self->vk_device, daxa_vk_alloc());
     self->instance->dec_child_refcnt(
         daxa_ImplInstance::zero_ref_callback,
         self->instance);
-    delete self;
+    daxa_delete(self);
 }
 
 template <typename T>

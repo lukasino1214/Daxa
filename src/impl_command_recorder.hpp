@@ -54,7 +54,7 @@ struct ImplTransientCommandArenas
     {
         for (u32 i = 0; i < transient_command_arenas.second; ++i)
         {
-            vkDestroyCommandPool(vk_device, transient_command_arenas.first[i].vk_command_pool, nullptr);
+            vkDestroyCommandPool(vk_device, transient_command_arenas.first[i].vk_command_pool, daxa_vk_alloc());
         }
     }
 
@@ -91,13 +91,13 @@ struct ImplTransientCommandArenas
                 .flags = VK_COMMAND_POOL_CREATE_TRANSIENT_BIT,
                 .queueFamilyIndex = queue_type_index,
             };
-            result = static_cast<daxa_Result>(vkCreateCommandPool(vk_device, &vk_command_pool_create_info, nullptr, &transient_cmd_arena.vk_command_pool));
+            result = static_cast<daxa_Result>(vkCreateCommandPool(vk_device, &vk_command_pool_create_info, daxa_vk_alloc(), &transient_cmd_arena.vk_command_pool));
             _DAXA_RETURN_IF_ERROR(result, result);
             defer
             {
                 if (result != DAXA_RESULT_SUCCESS)
                 {
-                    vkDestroyCommandPool(vk_device, transient_cmd_arena.vk_command_pool, nullptr);
+                    vkDestroyCommandPool(vk_device, transient_cmd_arena.vk_command_pool, daxa_vk_alloc());
                 }
             };                
 

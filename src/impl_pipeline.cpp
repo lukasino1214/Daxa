@@ -31,7 +31,7 @@ auto daxa_dvc_create_raster_pipeline(daxa_Device device, daxa_RasterPipelineInfo
             .codeSize = static_cast<u32>(shader_info.byte_code_size * sizeof(u32)),
             .pCode = shader_info.byte_code,
         };
-        auto result = static_cast<daxa_Result>(vkCreateShaderModule(ret.device->vk_device, &vk_shader_module_create_info, nullptr, &vk_shader_module));
+        auto result = static_cast<daxa_Result>(vkCreateShaderModule(ret.device->vk_device, &vk_shader_module_create_info, daxa_vk_alloc(), &vk_shader_module));
         _DAXA_RETURN_IF_ERROR(result, result);
 
         vk_shader_modules.push_back(vk_shader_module);
@@ -76,7 +76,7 @@ auto daxa_dvc_create_raster_pipeline(daxa_Device device, daxa_RasterPipelineInfo
         {                                                                                                                       \
             for (auto module : vk_shader_modules)                                                                               \
             {                                                                                                                   \
-                vkDestroyShaderModule(ret.device->vk_device, module, nullptr);                                                  \
+                vkDestroyShaderModule(ret.device->vk_device, module, daxa_vk_alloc());                                                  \
             }                                                                                                                   \
             _DAXA_RETURN_IF_ERROR(result, result);                                                                              \
         }                                                                                                                       \
@@ -96,7 +96,7 @@ auto daxa_dvc_create_raster_pipeline(daxa_Device device, daxa_RasterPipelineInfo
         {
             for (auto module : vk_shader_modules)
             {
-                vkDestroyShaderModule(ret.device->vk_device, module, nullptr);
+                vkDestroyShaderModule(ret.device->vk_device, module, daxa_vk_alloc());
             }
             _DAXA_DEBUG_BREAK
             return DAXA_RESULT_MESH_SHADER_NOT_DEVICE_ENABLED;
@@ -321,11 +321,11 @@ auto daxa_dvc_create_raster_pipeline(daxa_Device device, daxa_RasterPipelineInfo
         VK_NULL_HANDLE,
         1u,
         &vk_graphics_pipeline_create_info,
-        nullptr,
+        daxa_vk_alloc(),
         &ret.vk_pipeline);
     for (auto & vk_shader_module : vk_shader_modules)
     {
-        vkDestroyShaderModule(ret.device->vk_device, vk_shader_module, nullptr);
+        vkDestroyShaderModule(ret.device->vk_device, vk_shader_module, daxa_vk_alloc());
     }
     if (result != VK_SUCCESS)
     {
@@ -380,7 +380,7 @@ auto daxa_dvc_create_compute_pipeline(daxa_Device device, daxa_ComputePipelineIn
         .codeSize = ret.info.shader_info.byte_code_size * static_cast<u32>(sizeof(u32)),
         .pCode = ret.info.shader_info.byte_code,
     };
-    auto module_result = vkCreateShaderModule(ret.device->vk_device, &shader_module_ci, nullptr, &vk_shader_module);
+    auto module_result = vkCreateShaderModule(ret.device->vk_device, &shader_module_ci, daxa_vk_alloc(), &vk_shader_module);
     if (module_result != VK_SUCCESS)
     {
         _DAXA_DEBUG_BREAK
@@ -394,7 +394,7 @@ auto daxa_dvc_create_compute_pipeline(daxa_Device device, daxa_ComputePipelineIn
 
     if (requested_required_subgroup_size && !supports_required_subgroup_size_for_stage)
     {
-        vkDestroyShaderModule(ret.device->vk_device, vk_shader_module, nullptr);
+        vkDestroyShaderModule(ret.device->vk_device, vk_shader_module, daxa_vk_alloc());
         _DAXA_DEBUG_BREAK
         return DAXA_RESULT_ERROR_FEATURE_NOT_PRESENT;
     }
@@ -426,9 +426,9 @@ auto daxa_dvc_create_compute_pipeline(daxa_Device device, daxa_ComputePipelineIn
         VK_NULL_HANDLE,
         1u,
         &vk_compute_pipeline_create_info,
-        nullptr,
+        daxa_vk_alloc(),
         &ret.vk_pipeline);
-    vkDestroyShaderModule(ret.device->vk_device, vk_shader_module, nullptr);
+    vkDestroyShaderModule(ret.device->vk_device, vk_shader_module, daxa_vk_alloc());
     if (pipeline_result != VK_SUCCESS)
     {
         _DAXA_DEBUG_BREAK
@@ -502,7 +502,7 @@ auto daxa_dvc_create_ray_tracing_pipeline_or_library(daxa_Device device, daxa_Ra
     {
         for (auto & vk_shader_module : vk_shader_modules)
         {
-            vkDestroyShaderModule(ret.device->vk_device, vk_shader_module, nullptr);
+            vkDestroyShaderModule(ret.device->vk_device, vk_shader_module, daxa_vk_alloc());
         }
     };
 
@@ -531,7 +531,7 @@ auto daxa_dvc_create_ray_tracing_pipeline_or_library(daxa_Device device, daxa_Ra
             .codeSize = static_cast<u32>(shader_info.byte_code_size * sizeof(u32)),
             .pCode = shader_info.byte_code,
         };
-        auto result = static_cast<daxa_Result>(vkCreateShaderModule(ret.device->vk_device, &vk_shader_module_create_info, nullptr, &vk_shader_module));
+        auto result = static_cast<daxa_Result>(vkCreateShaderModule(ret.device->vk_device, &vk_shader_module_create_info, daxa_vk_alloc(), &vk_shader_module));
         _DAXA_RETURN_IF_ERROR(result, result);
 
         vk_shader_modules.push_back(vk_shader_module);
@@ -675,7 +675,7 @@ auto daxa_dvc_create_ray_tracing_pipeline_or_library(daxa_Device device, daxa_Ra
         VK_NULL_HANDLE,
         1u,
         &vk_ray_tracing_pipeline_create_info,
-        nullptr,
+        daxa_vk_alloc(),
         &ret.vk_pipeline));
     _DAXA_RETURN_IF_ERROR(pipeline_result, pipeline_result);
 

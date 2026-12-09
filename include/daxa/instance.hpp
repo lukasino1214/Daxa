@@ -17,6 +17,14 @@ namespace daxa
         static inline constexpr InstanceFlags PARENT_MUST_OUTLIVE_CHILD = {0x00000002};
     };
 
+    struct AllocatorCallbacks
+    {
+        void * user_data = nullptr;
+        void * (*allocate)(void * user_data, usize size, usize alignment) = nullptr;
+        void * (*reallocate)(void * user_data, void * ptr, usize size, usize alignment) = nullptr;
+        void (*free)(void * user_data, void * ptr) = nullptr;
+    };
+
     struct InstanceInfo
     {
         InstanceFlags flags =
@@ -24,6 +32,8 @@ namespace daxa
             InstanceFlagBits::PARENT_MUST_OUTLIVE_CHILD;
         SmallString engine_name = "daxa";
         SmallString app_name = "daxa app";
+        // Optional user allocator, see daxa_AllocatorCallbacks in <daxa/c/instance.h>.
+        AllocatorCallbacks const * allocator = nullptr;
     };
 
     struct DAXA_EXPORT_CXX Instance final : ManagedPtr<Instance, daxa_Instance>

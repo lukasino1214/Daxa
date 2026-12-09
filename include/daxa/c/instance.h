@@ -7,17 +7,36 @@ typedef daxa_Flags daxa_InstanceFlags;
 static const daxa_InstanceFlags DAXA_INSTANCE_FLAG_DEBUG_UTIL = 0x1;
 static const daxa_InstanceFlags DAXA_INSTANCE_FLAG_PARENT_MUST_OUTLIVE_CHILD = 0x2;
 
+// User supplied allocator. When set on the first created instance, daxa routes Vulkan host allocations
+// (VkAllocationCallbacks), VMA and its own heap objects through it.
+// - All three functions must be set and be thread safe.
+// - allocate/reallocate must honor alignment; reallocate must handle ptr == NULL (acts as allocate) and
+//   size == 0 (frees ptr, returns NULL), preserving the alignment of the reallocated block.
+// - free must accept NULL.
+// - The allocator is process global: it must be installed before daxa allocated anything and must stay
+//   valid until all daxa objects are destroyed. The struct itself is copied.
+typedef struct
+{
+    void * user_data;
+    void * (*allocate)(void * user_data, size_t size, size_t alignment);
+    void * (*reallocate)(void * user_data, void * ptr, size_t size, size_t alignment);
+    void (*free)(void * user_data, void * ptr);
+} daxa_AllocatorCallbacks;
+
 typedef struct
 {
     daxa_InstanceFlags flags;
     daxa_SmallString engine_name;
     daxa_SmallString app_name;
+    // Optional, may be NULL (default system allocation).
+    daxa_AllocatorCallbacks const * allocator;
 } daxa_InstanceInfo;
 
 static const daxa_InstanceInfo DAXA_DEFAULT_INSTANCE_INFO = {
     .flags = DAXA_INSTANCE_FLAG_DEBUG_UTIL,
     .engine_name = {.data = "daxa", .size = 4},
     .app_name = {.data = "daxa app", .size = 8},
+    .allocator = NULL,
 };
 
 DAXA_EXPORT DAXA_NO_DISCARD daxa_Result

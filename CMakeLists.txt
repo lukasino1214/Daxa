@@ -53,6 +53,7 @@ add_library(daxa
     "src/impl_sync.cpp"
     "src/impl_dependencies.cpp"
     "src/impl_timeline_query.cpp"
+    "src/impl_allocator.cpp"
 
     "src/utils/impl_task_graph_ui.cpp"
     "src/utils/impl_resource_viewer.cpp"

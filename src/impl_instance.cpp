@@ -13,6 +13,8 @@
 
 auto daxa_create_instance(daxa_InstanceInfo const * info, daxa_Instance * out_instance) -> daxa_Result
 {
+    // Must happen before any allocation done by daxa.
+    daxa_impl_set_allocator(info->allocator);
     auto ret = daxa_ImplInstance{};
     ret.info = *reinterpret_cast<InstanceInfo const *>(info);
     ret.engine_name = {ret.info.engine_name.data(), ret.info.engine_name.size()};
@@ -108,7 +110,7 @@ auto daxa_create_instance(daxa_InstanceInfo const * info, daxa_Instance * out_in
     };
     {
         DAXA_PROFILE_SCOPE("vkCreateInstance");
-        result = static_cast<daxa_Result>(vkCreateInstance(&instance_ci, nullptr, &ret.vk_instance));
+        result = static_cast<daxa_Result>(vkCreateInstance(&instance_ci, daxa_vk_alloc(), &ret.vk_instance));
     }
     _DAXA_RETURN_IF_ERROR(result, result);
 
@@ -118,13 +120,18 @@ auto daxa_create_instance(daxa_InstanceInfo const * info, daxa_Instance * out_in
     result = ret.initialize_physical_devices();
     if (result != DAXA_RESULT_SUCCESS)
     {
-        vkDestroyInstance(ret.vk_instance, nullptr);
+        vkDestroyInstance(ret.vk_instance, daxa_vk_alloc());
     }
     _DAXA_RETURN_IF_ERROR(result, result);
 
     ret.ref_count = 1;
-    *out_instance = new daxa_ImplInstance{};
+    *out_instance = daxa_new<daxa_ImplInstance>();
     **out_instance = std::move(ret);
+    if (info->allocator != nullptr)
+    {
+        (*out_instance)->allocator = *info->allocator;
+        (*out_instance)->info.allocator = reinterpret_cast<AllocatorCallbacks const *>(&(*out_instance)->allocator);
+    }
     return DAXA_RESULT_SUCCESS;
 }
 
@@ -206,12 +213,12 @@ auto daxa_instance_choose_device(daxa_Instance self, daxa_ImplicitFeatureFlags d
 auto daxa_instance_create_device_2(daxa_Instance self, daxa_DeviceInfo2 const * info, daxa_Device * out_device) -> daxa_Result
 {
     daxa_Result result = {};
-    *out_device = new daxa_ImplDevice{};
+    *out_device = daxa_new<daxa_ImplDevice>();
     defer
     {
         if (result != DAXA_RESULT_SUCCESS)
         {
-            delete *out_device;
+            daxa_delete(*out_device);
         }
     };
 
@@ -276,8 +283,8 @@ auto daxa_instance_get_vk_instance(daxa_Instance self) -> VkInstance
 void daxa_ImplInstance::zero_ref_callback(ImplHandle const * handle)
 {
     daxa_Instance self = rc_cast<daxa_Instance>(handle);
-    vkDestroyInstance(self->vk_instance, nullptr);
-    delete self;
+    vkDestroyInstance(self->vk_instance, daxa_vk_alloc());
+    daxa_delete(self);
 }
 
 // --- End Internals ---

@@ -16,7 +16,7 @@ auto daxa_dvc_create_binary_semaphore(daxa_Device device, daxa_BinarySemaphoreIn
         .pNext = nullptr,
         .flags = {},
     };
-    auto result = static_cast<daxa_Result>(vkCreateSemaphore(device->vk_device, &vk_semaphore_create_info, nullptr, &ret.vk_semaphore));
+    auto result = static_cast<daxa_Result>(vkCreateSemaphore(device->vk_device, &vk_semaphore_create_info, daxa_vk_alloc(), &ret.vk_semaphore));
     _DAXA_RETURN_IF_ERROR(result, result);
     if ((device->instance->info.flags & InstanceFlagBits::DEBUG_UTILS) != InstanceFlagBits::NONE && (!ret.info.name.view().empty()))
     {
@@ -31,7 +31,7 @@ auto daxa_dvc_create_binary_semaphore(daxa_Device device, daxa_BinarySemaphoreIn
     }
     ret.ref_count = 1;
     device->inc_child_refcnt();
-    *out_semaphore = new daxa_ImplBinarySemaphore{};
+    *out_semaphore = daxa_new<daxa_ImplBinarySemaphore>();
     **out_semaphore = ret;
     return DAXA_RESULT_SUCCESS;
 }
@@ -74,7 +74,7 @@ auto daxa_dvc_create_timeline_semaphore(daxa_Device device, daxa_TimelineSemapho
         .pNext = &timeline_vk_semaphore,
         .flags = {},
     };
-    auto result = static_cast<daxa_Result>(vkCreateSemaphore(device->vk_device, &vk_semaphore_create_info, nullptr, &ret.vk_semaphore));
+    auto result = static_cast<daxa_Result>(vkCreateSemaphore(device->vk_device, &vk_semaphore_create_info, daxa_vk_alloc(), &ret.vk_semaphore));
     _DAXA_RETURN_IF_ERROR(result, result);
     if ((device->instance->info.flags & InstanceFlagBits::DEBUG_UTILS) != InstanceFlagBits::NONE && (!ret.info.name.span().empty()))
     {
@@ -89,7 +89,7 @@ auto daxa_dvc_create_timeline_semaphore(daxa_Device device, daxa_TimelineSemapho
     }
     ret.ref_count = 1;
     device->inc_child_refcnt();
-    *out_semaphore = new daxa_ImplTimelineSemaphore{};
+    *out_semaphore = daxa_new<daxa_ImplTimelineSemaphore>();
     **out_semaphore = ret;
     return DAXA_RESULT_SUCCESS;
 }
@@ -170,7 +170,7 @@ auto daxa_dvc_create_event(daxa_Device device, daxa_EventInfo const * info, daxa
         .flags = VK_EVENT_CREATE_DEVICE_ONLY_BIT,
     };
     VkEvent event = {};
-    auto result = static_cast<daxa_Result>(vkCreateEvent(ret.device->vk_device, &vk_event_create_info, nullptr, &event));
+    auto result = static_cast<daxa_Result>(vkCreateEvent(ret.device->vk_device, &vk_event_create_info, daxa_vk_alloc(), &event));
     _DAXA_RETURN_IF_ERROR(result, result);
     ret.vk_event = event;
     if ((device->instance->info.flags & InstanceFlagBits::DEBUG_UTILS) != InstanceFlagBits::NONE && (!ret.info.name.view().empty()))
@@ -186,7 +186,7 @@ auto daxa_dvc_create_event(daxa_Device device, daxa_EventInfo const * info, daxa
     }
     ret.ref_count = 1;
     device->inc_child_refcnt();
-    *out_event = new daxa_ImplEvent{};
+    *out_event = daxa_new<daxa_ImplEvent>();
     **out_event = ret;
     return DAXA_RESULT_SUCCESS;
 }
@@ -229,7 +229,7 @@ void daxa_ImplBinarySemaphore::zero_ref_callback(ImplHandle const * handle)
     self->device->dec_child_refcnt(
         daxa_ImplDevice::zero_ref_callback,
         self->device->instance);
-    delete self;
+    daxa_delete(self);
 }
 
 void daxa_ImplTimelineSemaphore::zero_ref_callback(ImplHandle const * handle)
@@ -249,7 +249,7 @@ void daxa_ImplTimelineSemaphore::zero_ref_callback(ImplHandle const * handle)
     self->device->dec_child_refcnt(
         daxa_ImplDevice::zero_ref_callback,
         self->device->instance);
-    delete self;
+    daxa_delete(self);
 }
 
 void daxa_ImplEvent::zero_ref_callback(ImplHandle const * handle)
@@ -269,7 +269,7 @@ void daxa_ImplEvent::zero_ref_callback(ImplHandle const * handle)
     self->device->dec_child_refcnt(
         daxa_ImplDevice::zero_ref_callback,
         self->device->instance);
-    delete self;
+    daxa_delete(self);
 }
 
 // --- End Internals ---

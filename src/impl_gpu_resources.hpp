@@ -158,15 +158,15 @@ namespace daxa
         }
 
         // TODO: replace with lockless queue.
-        std::vector<u32> free_index_stack = {};
+        std::vector<u32, DaxaAllocator<u32>> free_index_stack = {};
         u32 next_index = {};
         u32 max_resources = {};
 
         mutable std::mutex mut = {};
         std::mutex page_alloc_mtx = {};
-        std::array<std::unique_ptr<PageT>, PAGE_COUNT> paged_data = {};
+        std::array<std::unique_ptr<PageT, DaxaDeleter<PageT>>, PAGE_COUNT> paged_data = {};
         using HotDataAndVersion = std::pair<typename ResourceT::HotData, VersionAndRefcntT>;
-        std::vector<HotDataAndVersion> hot_data = {};
+        std::vector<HotDataAndVersion, DaxaAllocator<HotDataAndVersion>> hot_data = {};
         std::atomic_uint32_t valid_page_count = {};
 
         /**
@@ -244,7 +244,7 @@ namespace daxa
                 // valid_page_count must only ever cover fully allocated pages.
                 for (usize new_page = this->valid_page_count.load(std::memory_order_relaxed); new_page <= page; ++new_page)
                 {
-                    this->paged_data[new_page] = std::make_unique<PageT>();
+                    this->paged_data[new_page] = std::unique_ptr<PageT, DaxaDeleter<PageT>>{daxa_new<PageT>()};
                     for (u32 i = 0; i < PAGE_SIZE; ++i)
                     {
                         this->hot_data.at(new_page * PAGE_SIZE + i).second.store(pack_version_refcnt(1ull, 0ull), std::memory_order_relaxed);

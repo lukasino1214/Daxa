@@ -315,7 +315,7 @@ auto create_surface(daxa_Instance instance, daxa_NativeWindowInfo native_window_
         };
         {
             auto func = reinterpret_cast<PFN_vkCreateWin32SurfaceKHR>(vkGetInstanceProcAddr(instance->vk_instance, "vkCreateWin32SurfaceKHR"));
-            auto result = static_cast<daxa_Result>(func(instance->vk_instance, &surface_ci, nullptr, out_surface));
+            auto result = static_cast<daxa_Result>(func(instance->vk_instance, &surface_ci, daxa_vk_alloc(), out_surface));
             _DAXA_RETURN_IF_ERROR(result, result);
             return result;
         }
@@ -333,7 +333,7 @@ auto create_surface(daxa_Instance instance, daxa_NativeWindowInfo native_window_
         };
         {
             auto func = reinterpret_cast<PFN_vkCreateXlibSurfaceKHR>(vkGetInstanceProcAddr(instance->vk_instance, "vkCreateXlibSurfaceKHR"));
-            auto result = static_cast<daxa_Result>(func(instance->vk_instance, &surface_ci, nullptr, out_surface));
+            auto result = static_cast<daxa_Result>(func(instance->vk_instance, &surface_ci, daxa_vk_alloc(), out_surface));
             _DAXA_RETURN_IF_ERROR(result, result);
             return result;
         }
@@ -357,7 +357,7 @@ auto create_surface(daxa_Instance instance, daxa_NativeWindowInfo native_window_
             _DAXA_RETURN_IF_ERROR(DAXA_RESULT_ERROR_WAYLAND_FAILED_TO_CREATE_SURFACE, DAXA_RESULT_ERROR_WAYLAND_FAILED_TO_CREATE_SURFACE);
         }
 
-        auto result = static_cast<daxa_Result>(createSurfaceWaylandFunc(instance->vk_instance, &surface_ci, nullptr, out_surface));
+        auto result = static_cast<daxa_Result>(createSurfaceWaylandFunc(instance->vk_instance, &surface_ci, daxa_vk_alloc(), out_surface));
         _DAXA_RETURN_IF_ERROR(result, result);
         return result;
     }
@@ -832,7 +832,7 @@ auto daxa_dvc_create_memory(daxa_Device self, daxa_MemoryBlockInfo const * info,
 
     ret.ref_count = 1;
     self->inc_child_refcnt();
-    *out_memory_block = new daxa_ImplMemoryBlock{};
+    *out_memory_block = daxa_new<daxa_ImplMemoryBlock>();
     // TODO(general): memory block is missing a name.
     **out_memory_block = ret;
     return DAXA_RESULT_SUCCESS;
@@ -875,7 +875,7 @@ void daxa_ImplMemoryBlock::zero_ref_callback(ImplHandle const * handle)
     self->device->dec_child_refcnt(
         daxa_ImplDevice::zero_ref_callback,
         self->device->instance);
-    delete self;
+    daxa_delete(self);
 }
 
 // --- End daxa_ImplMemoryBlock ---
