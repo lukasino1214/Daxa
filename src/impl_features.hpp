@@ -68,6 +68,11 @@ namespace daxa
             physical_device_calibrated_timestamps_khr,
             physical_device_cooperative_vector_nv,
             physical_device_shader_viewport_index_layer_ext,
+            // Vulkan Video decoding. Enabled when present; the decode queue is created in daxa_create_device_2.
+            physical_device_video_queue_khr,
+            physical_device_video_decode_queue_khr,
+            physical_device_video_decode_h264_khr,
+            physical_device_video_decode_h265_khr,
             COUNT
         };
         constexpr static std::array<char const *, COUNT> extension_names = {
@@ -96,6 +101,10 @@ namespace daxa
             VK_KHR_CALIBRATED_TIMESTAMPS_EXTENSION_NAME,
             VK_NV_COOPERATIVE_VECTOR_EXTENSION_NAME,
             VK_EXT_SHADER_VIEWPORT_INDEX_LAYER_EXTENSION_NAME,
+            VK_KHR_VIDEO_QUEUE_EXTENSION_NAME,
+            VK_KHR_VIDEO_DECODE_QUEUE_EXTENSION_NAME,
+            VK_KHR_VIDEO_DECODE_H264_EXTENSION_NAME,
+            VK_KHR_VIDEO_DECODE_H265_EXTENSION_NAME,
         };
         char const * extension_name_list[COUNT] = {};
         u32 extension_name_list_size = {};

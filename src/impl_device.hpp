@@ -159,6 +159,12 @@ struct daxa_ImplDevice final : public ImplHandle
     std::array<u32, 3> valid_vk_queue_families = {};
     u32 valid_vk_queue_type_count = {};
 
+    // Optional Vulkan Video decode queue, driven with raw Vulkan by the user (not part of daxa's queue types).
+    u32 video_decode_vk_family = ~0u;
+    u32 video_decode_vk_queue_index = 0;
+    VkQueue video_decode_vk_queue = {};
+    VkVideoCodecOperationFlagsKHR video_decode_codec_operations = {};
+
     auto validate_image_slice(daxa_ImageMipArraySlice const & slice, daxa_ImageId image) -> daxa_ImageMipArraySlice;
     auto validate_image_slice(daxa_ImageMipArraySlice const & slice, daxa_ImageViewId image_view) -> daxa_ImageMipArraySlice;
     auto new_swapchain_image(VkImage swapchain_image, VkFormat format, u32 index, ImageUsageFlags usage, ImageInfo const & image_info, ImageId * out) -> daxa_Result;

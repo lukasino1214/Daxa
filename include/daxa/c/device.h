@@ -710,6 +710,11 @@ DAXA_EXPORT VkPhysicalDevice
 daxa_dvc_get_vk_physical_device(daxa_Device device);
 DAXA_EXPORT daxa_Result
 daxa_dvc_get_vk_queue(daxa_Device self, daxa_Queue queue, VkQueue* vk_queue, uint32_t* vk_queue_type_index);
+/// Returns the Vulkan Video decode queue, which daxa creates when the device supports VK_KHR_video_decode_queue with H.264.
+/// The queue is not a daxa queue type: the caller records and submits raw Vulkan video commands to it and must externally
+/// synchronize access. Returns DAXA_RESULT_ERROR_INVALID_QUEUE when no decode queue exists.
+DAXA_EXPORT daxa_Result
+daxa_dvc_get_vk_video_decode_queue(daxa_Device self, VkQueue* vk_queue, uint32_t* vk_queue_family_index, VkVideoCodecOperationFlagsKHR* codec_operations);
 
 DAXA_EXPORT DAXA_NO_DISCARD daxa_Result
 daxa_dvc_queue_wait_idle(daxa_Device device, daxa_Queue queue);

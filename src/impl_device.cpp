@@ -1390,6 +1390,21 @@ auto daxa_dvc_get_vk_physical_device(daxa_Device self) -> VkPhysicalDevice
     return self->vk_physical_device;
 }
 
+auto daxa_dvc_get_vk_video_decode_queue(daxa_Device self, VkQueue * vk_queue, uint32_t * vk_queue_family_index, VkVideoCodecOperationFlagsKHR * codec_operations) -> daxa_Result
+{
+    if (self->video_decode_vk_queue == VK_NULL_HANDLE)
+    {
+        return DAXA_RESULT_ERROR_INVALID_QUEUE;
+    }
+    if (vk_queue)
+        *vk_queue = self->video_decode_vk_queue;
+    if (vk_queue_family_index)
+        *vk_queue_family_index = self->video_decode_vk_family;
+    if (codec_operations)
+        *codec_operations = self->video_decode_codec_operations;
+    return DAXA_RESULT_SUCCESS;
+}
+
 auto daxa_dvc_get_vk_queue(daxa_Device self, daxa_Queue queue, VkQueue * vk_queue, uint32_t * vk_queue_type_index) -> daxa_Result
 {
     if (!self->valid_queue(queue))
@@ -2093,14 +2108,14 @@ auto daxa_ImplDevice::create_2(daxa_Instance instance, daxa_DeviceInfo2 const & 
 
     // Queue Selection and Verification
     u32 vk_queue_request_count = {};
-    std::array<VkDeviceQueueCreateInfo, 3> queues_ci = {};
+    std::array<VkDeviceQueueCreateInfo, 4> queues_ci = {};
     std::array<f32, std::max(DAXA_MAX_COMPUTE_QUEUE_COUNT, DAXA_MAX_TRANSFER_QUEUE_COUNT)> queue_priorities = {0.0f, 0.0f, 0.0f, 0.0f};
     struct QueueRequest
     {
         u32 vk_family_index;
         u32 count;
     };
-    std::array<QueueRequest, 3> vk_queue_requests = {};
+    std::array<QueueRequest, 4> vk_queue_requests = {};
     {
         u32 queue_type_props_count = 0;
         std::vector<VkQueueFamilyProperties> queue_props;
@@ -2147,6 +2162,69 @@ auto daxa_ImplDevice::create_2(daxa_Instance instance, daxa_DeviceInfo2 const & 
             result = DAXA_RESULT_ERROR_NO_GRAPHICS_QUEUE_FOUND;
         }
         _DAXA_RETURN_IF_ERROR(result, result)
+
+        // SELECT VIDEO DECODE QUEUE FAMILY
+        // Prefers a family no other daxa queue uses; otherwise takes one more queue from an already requested family.
+        if (physical_device.extensions.extensions_present[PhysicalDeviceExtensionsStruct::physical_device_video_decode_queue_khr])
+        {
+            std::vector<VkQueueFamilyVideoPropertiesKHR> video_props(queue_type_props_count, VkQueueFamilyVideoPropertiesKHR{
+                .sType = VK_STRUCTURE_TYPE_QUEUE_FAMILY_VIDEO_PROPERTIES_KHR,
+                .pNext = nullptr,
+                .videoCodecOperations = {},
+            });
+            std::vector<VkQueueFamilyProperties2> queue_props2(queue_type_props_count);
+            for (u32 i = 0; i < queue_type_props_count; ++i)
+            {
+                queue_props2[i] = VkQueueFamilyProperties2{
+                    .sType = VK_STRUCTURE_TYPE_QUEUE_FAMILY_PROPERTIES_2,
+                    .pNext = &video_props[i],
+                    .queueFamilyProperties = {},
+                };
+            }
+            vkGetPhysicalDeviceQueueFamilyProperties2(self->vk_physical_device, &queue_type_props_count, queue_props2.data());
+
+            auto const find_request = [&](u32 family) -> QueueRequest *
+            {
+                for (u32 r = 0; r < vk_queue_request_count; ++r)
+                {
+                    if (vk_queue_requests[r].vk_family_index == family)
+                    {
+                        return &vk_queue_requests[r];
+                    }
+                }
+                return nullptr;
+            };
+            for (u32 pass = 0; pass < 2 && self->video_decode_vk_family == ~0u; ++pass)
+            {
+                for (u32 i = 0; i < queue_type_props_count; ++i)
+                {
+                    bool const supports_decode = (queue_props[i].queueFlags & VK_QUEUE_VIDEO_DECODE_BIT_KHR) != 0;
+                    bool const supports_h264 = (video_props[i].videoCodecOperations & VK_VIDEO_CODEC_OPERATION_DECODE_H264_BIT_KHR) != 0;
+                    if (!supports_decode || !supports_h264)
+                    {
+                        continue;
+                    }
+                    QueueRequest * existing = find_request(i);
+                    if (pass == 0 && existing == nullptr)
+                    {
+                        self->video_decode_vk_family = i;
+                        self->video_decode_vk_queue_index = 0;
+                        vk_queue_requests[vk_queue_request_count++] = QueueRequest{i, 1};
+                    }
+                    else if (pass == 1 && existing != nullptr && existing->count < queue_props[i].queueCount && existing->count < queue_priorities.size())
+                    {
+                        self->video_decode_vk_family = i;
+                        self->video_decode_vk_queue_index = existing->count;
+                        existing->count += 1;
+                    }
+                    if (self->video_decode_vk_family != ~0u)
+                    {
+                        self->video_decode_codec_operations = video_props[i].videoCodecOperations;
+                        break;
+                    }
+                }
+            }
+        }
 
         for (u32 type = 0; type < vk_queue_request_count; ++type)
         {
@@ -2201,6 +2279,10 @@ auto daxa_ImplDevice::create_2(daxa_Instance instance, daxa_DeviceInfo2 const & 
             }
         }
     };
+    if (self->video_decode_vk_family != ~0u)
+    {
+        vkGetDeviceQueue(self->vk_device, self->video_decode_vk_family, self->video_decode_vk_queue_index, &self->video_decode_vk_queue);
+    }
     for (u32 i = 0; i < self->queues.size(); ++i)
     {
         if (self->queues[i].queue_index >= self->queue_families[self->queues[i].type].queue_count)
