@@ -163,7 +163,11 @@ namespace daxa
 
     void ImplImGuiRenderer::delete_texture(ImTextureData * tex)
     {
-        this->info.device.destroy_image(get_daxa_image(this->info.device, tex));
+        // A texture dropped before it was ever created has no image.
+        if (tex->GetTexID() != ImTextureID_Invalid)
+        {
+            this->info.device.destroy_image(get_daxa_image(this->info.device, tex));
+        }
         tex->SetTexID(ImTextureID_Invalid);
         tex->BackendUserData = nullptr;
         tex->SetStatus(ImTextureStatus_Destroyed);
