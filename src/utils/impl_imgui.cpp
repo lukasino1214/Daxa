@@ -219,7 +219,11 @@ namespace daxa
                 u32 const width = static_cast<u32>(tex->Width);
                 u32 const height = static_cast<u32>(tex->Height);
                 usize const upload_size = static_cast<usize>(width) * static_cast<usize>(height) * 4 * sizeof(u8);
+                // ImGui texture data is sRGB-encoded. With an SRGB target the fragment shader works in linear space,
+                // so the texture must decode on sampling (SRGB format); the UNORM-target shader applies gamma itself.
+                bool const unorm_target = this->info.format == daxa::Format::R8G8B8A8_UNORM || this->info.format == daxa::Format::B8G8R8A8_UNORM;
                 auto new_image_id = this->info.device.create_image({
+                    .format = unorm_target ? daxa::Format::R8G8B8A8_UNORM : daxa::Format::R8G8B8A8_SRGB,
                     .size = {width, height, 1},
                     .usage = ImageUsageFlagBits::TRANSFER_DST | ImageUsageFlagBits::SHADER_SAMPLED,
                     .name = "dear ImGui image",
