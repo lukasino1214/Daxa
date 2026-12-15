@@ -73,6 +73,9 @@ namespace daxa
             physical_device_video_decode_queue_khr,
             physical_device_video_decode_h264_khr,
             physical_device_video_decode_h265_khr,
+            physical_device_video_maintenance1_khr,
+            physical_device_video_maintenance2_khr,
+            physical_device_unified_image_layouts_khr,
             COUNT
         };
         constexpr static std::array<char const *, COUNT> extension_names = {
@@ -105,6 +108,9 @@ namespace daxa
             VK_KHR_VIDEO_DECODE_QUEUE_EXTENSION_NAME,
             VK_KHR_VIDEO_DECODE_H264_EXTENSION_NAME,
             VK_KHR_VIDEO_DECODE_H265_EXTENSION_NAME,
+            VK_KHR_VIDEO_MAINTENANCE_1_EXTENSION_NAME,
+            VK_KHR_VIDEO_MAINTENANCE_2_EXTENSION_NAME,
+            VK_KHR_UNIFIED_IMAGE_LAYOUTS_EXTENSION_NAME,
         };
         char const * extension_name_list[COUNT] = {};
         u32 extension_name_list_size = {};
@@ -149,12 +155,17 @@ namespace daxa
         VkPhysicalDevicePresentIdFeaturesKHR physical_device_present_id_features_khr = {};
         VkPhysicalDevicePresentWaitFeaturesKHR physical_device_present_wait_features_khr = {};
         VkPhysicalDeviceCooperativeVectorFeaturesNV physical_device_cooperative_vector_features_nv = {};
+        VkPhysicalDeviceVideoMaintenance1FeaturesKHR physical_device_video_maintenance1_features_khr = {};
+        VkPhysicalDeviceVideoMaintenance2FeaturesKHR physical_device_video_maintenance2_features_khr = {};
+        VkPhysicalDeviceUnifiedImageLayoutsFeaturesKHR physical_device_unified_image_layouts_features_khr = {};
         VkPhysicalDeviceFeatures2 physical_device_features_2 = {};
         // NOTE: Must be VkBool32, the feature tables read every entry as a VkBool32.
         VkBool32 conservative_rasterization = {};
         VkBool32 swapchain = {};
         VkBool32 calibrated_timestamps = {};
         VkBool32 shader_output_layer = {};
+        // Video decode needs the decode queue extensions (feature structs alone do not cover them).
+        VkBool32 video_decode_queue = {};
 
         void initialize(PhysicalDeviceExtensionsStruct const & extensions);
     };
@@ -179,4 +190,7 @@ namespace daxa
     };
 
     void fill_daxa_device_properties(PhysicalDeviceExtensionsStruct const & extensions, PhysicalDeviceFeaturesStruct const & features, VkPhysicalDevice physical_device, daxa_DeviceProperties * out);
+
+    /// @return the queue family the video decode queue is created from, ~0u when there is none decoding H.264.
+    auto find_video_decode_queue_family(VkPhysicalDevice physical_device, daxa_VideoCodecFlags * out_codecs) -> u32;
 } // namespace daxa

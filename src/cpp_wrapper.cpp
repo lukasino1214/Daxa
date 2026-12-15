@@ -92,6 +92,95 @@ DAXA_ASSERT_INFO_SAME_SIZE(TraceRaysIndirectInfo);
 DAXA_ASSERT_INFO_SAME_SIZE(TraceRaysInfo);
 DAXA_ASSERT_INFO_SAME_SIZE(WaitOnSubmitInfo);
 DAXA_ASSERT_INFO_SAME_SIZE(WriteTimestampInfo);
+DAXA_ASSERT_INFO_SAME_SIZE(VideoDecodeProperties);
+DAXA_ASSERT_INFO_SAME_SIZE(H264VideoProfile);
+DAXA_ASSERT_INFO_SAME_SIZE(VideoProfile);
+DAXA_ASSERT_INFO_SAME_SIZE(H264DecodeCapabilities);
+DAXA_ASSERT_INFO_SAME_SIZE(VideoDecodeCapabilities);
+DAXA_ASSERT_INFO_SAME_SIZE(VideoFormatProperties);
+DAXA_ASSERT_INFO_SAME_SIZE(VideoSessionInfo);
+DAXA_ASSERT_INFO_SAME_SIZE(VideoPictureResource);
+DAXA_ASSERT_INFO_SAME_SIZE(VideoReferenceSlot);
+DAXA_ASSERT_INFO_SAME_SIZE(H264DecodePictureInfo);
+DAXA_ASSERT_INFO_SAME_SIZE(VideoDecodeInfo);
+static_assert(sizeof(daxa::DeviceProperties) == sizeof(daxa_DeviceProperties));
+// H.264 codec structs: C/C++ layout, and the values/bitfields the conversion to the Vulkan std structs relies on.
+DAXA_ASSERT_INFO_SAME_SIZE(H264HrdParameters);
+DAXA_ASSERT_INFO_SAME_SIZE(H264SequenceParameterSetVui);
+DAXA_ASSERT_INFO_SAME_SIZE(H264ScalingLists);
+DAXA_ASSERT_INFO_SAME_SIZE(H264SequenceParameterSet);
+DAXA_ASSERT_INFO_SAME_SIZE(H264PictureParameterSet);
+DAXA_ASSERT_INFO_SAME_SIZE(H264DecodeStdPictureInfo);
+DAXA_ASSERT_INFO_SAME_SIZE(H264DecodeStdReferenceInfo);
+DAXA_ASSERT_INFO_SAME_SIZE(H264SpsVuiFlags);
+static_assert(sizeof(daxa::H264SpsVuiFlags) == sizeof(StdVideoH264SpsVuiFlags) && sizeof(StdVideoH264SpsVuiFlags) == sizeof(u32));
+DAXA_ASSERT_INFO_SAME_SIZE(H264SpsFlags);
+static_assert(sizeof(daxa::H264SpsFlags) == sizeof(StdVideoH264SpsFlags) && sizeof(StdVideoH264SpsFlags) == sizeof(u32));
+DAXA_ASSERT_INFO_SAME_SIZE(H264PpsFlags);
+static_assert(sizeof(daxa::H264PpsFlags) == sizeof(StdVideoH264PpsFlags) && sizeof(StdVideoH264PpsFlags) == sizeof(u32));
+DAXA_ASSERT_INFO_SAME_SIZE(H264DecodePictureFlags);
+static_assert(sizeof(daxa::H264DecodePictureFlags) == sizeof(StdVideoDecodeH264PictureInfoFlags) && sizeof(StdVideoDecodeH264PictureInfoFlags) == sizeof(u32));
+DAXA_ASSERT_INFO_SAME_SIZE(H264DecodeReferenceFlags);
+static_assert(sizeof(daxa::H264DecodeReferenceFlags) == sizeof(StdVideoDecodeH264ReferenceInfoFlags) && sizeof(StdVideoDecodeH264ReferenceInfoFlags) == sizeof(u32));
+static_assert(sizeof(daxa::H264ProfileIdc) == sizeof(StdVideoH264ProfileIdc) && sizeof(daxa_H264ProfileIdc) == sizeof(StdVideoH264ProfileIdc));
+static_assert(static_cast<i64>(daxa::H264ProfileIdc::BASELINE) == STD_VIDEO_H264_PROFILE_IDC_BASELINE && static_cast<i64>(DAXA_H264_PROFILE_IDC_BASELINE) == static_cast<i64>(STD_VIDEO_H264_PROFILE_IDC_BASELINE));
+static_assert(static_cast<i64>(daxa::H264ProfileIdc::MAIN) == STD_VIDEO_H264_PROFILE_IDC_MAIN && static_cast<i64>(DAXA_H264_PROFILE_IDC_MAIN) == static_cast<i64>(STD_VIDEO_H264_PROFILE_IDC_MAIN));
+static_assert(static_cast<i64>(daxa::H264ProfileIdc::HIGH) == STD_VIDEO_H264_PROFILE_IDC_HIGH && static_cast<i64>(DAXA_H264_PROFILE_IDC_HIGH) == static_cast<i64>(STD_VIDEO_H264_PROFILE_IDC_HIGH));
+static_assert(static_cast<i64>(daxa::H264ProfileIdc::HIGH_10) == STD_VIDEO_H264_PROFILE_IDC_HIGH_10 && static_cast<i64>(DAXA_H264_PROFILE_IDC_HIGH_10) == static_cast<i64>(STD_VIDEO_H264_PROFILE_IDC_HIGH_10));
+static_assert(static_cast<i64>(daxa::H264ProfileIdc::HIGH_422) == STD_VIDEO_H264_PROFILE_IDC_HIGH_422 && static_cast<i64>(DAXA_H264_PROFILE_IDC_HIGH_422) == static_cast<i64>(STD_VIDEO_H264_PROFILE_IDC_HIGH_422));
+static_assert(static_cast<i64>(daxa::H264ProfileIdc::HIGH_444_PREDICTIVE) == STD_VIDEO_H264_PROFILE_IDC_HIGH_444_PREDICTIVE && static_cast<i64>(DAXA_H264_PROFILE_IDC_HIGH_444_PREDICTIVE) == static_cast<i64>(STD_VIDEO_H264_PROFILE_IDC_HIGH_444_PREDICTIVE));
+static_assert(sizeof(daxa::H264LevelIdc) == sizeof(StdVideoH264LevelIdc) && sizeof(daxa_H264LevelIdc) == sizeof(StdVideoH264LevelIdc));
+static_assert(static_cast<i64>(daxa::H264LevelIdc::L1_0) == STD_VIDEO_H264_LEVEL_IDC_1_0 && static_cast<i64>(DAXA_H264_LEVEL_IDC_1_0) == static_cast<i64>(STD_VIDEO_H264_LEVEL_IDC_1_0));
+static_assert(static_cast<i64>(daxa::H264LevelIdc::L1_1) == STD_VIDEO_H264_LEVEL_IDC_1_1 && static_cast<i64>(DAXA_H264_LEVEL_IDC_1_1) == static_cast<i64>(STD_VIDEO_H264_LEVEL_IDC_1_1));
+static_assert(static_cast<i64>(daxa::H264LevelIdc::L1_2) == STD_VIDEO_H264_LEVEL_IDC_1_2 && static_cast<i64>(DAXA_H264_LEVEL_IDC_1_2) == static_cast<i64>(STD_VIDEO_H264_LEVEL_IDC_1_2));
+static_assert(static_cast<i64>(daxa::H264LevelIdc::L1_3) == STD_VIDEO_H264_LEVEL_IDC_1_3 && static_cast<i64>(DAXA_H264_LEVEL_IDC_1_3) == static_cast<i64>(STD_VIDEO_H264_LEVEL_IDC_1_3));
+static_assert(static_cast<i64>(daxa::H264LevelIdc::L2_0) == STD_VIDEO_H264_LEVEL_IDC_2_0 && static_cast<i64>(DAXA_H264_LEVEL_IDC_2_0) == static_cast<i64>(STD_VIDEO_H264_LEVEL_IDC_2_0));
+static_assert(static_cast<i64>(daxa::H264LevelIdc::L2_1) == STD_VIDEO_H264_LEVEL_IDC_2_1 && static_cast<i64>(DAXA_H264_LEVEL_IDC_2_1) == static_cast<i64>(STD_VIDEO_H264_LEVEL_IDC_2_1));
+static_assert(static_cast<i64>(daxa::H264LevelIdc::L2_2) == STD_VIDEO_H264_LEVEL_IDC_2_2 && static_cast<i64>(DAXA_H264_LEVEL_IDC_2_2) == static_cast<i64>(STD_VIDEO_H264_LEVEL_IDC_2_2));
+static_assert(static_cast<i64>(daxa::H264LevelIdc::L3_0) == STD_VIDEO_H264_LEVEL_IDC_3_0 && static_cast<i64>(DAXA_H264_LEVEL_IDC_3_0) == static_cast<i64>(STD_VIDEO_H264_LEVEL_IDC_3_0));
+static_assert(static_cast<i64>(daxa::H264LevelIdc::L3_1) == STD_VIDEO_H264_LEVEL_IDC_3_1 && static_cast<i64>(DAXA_H264_LEVEL_IDC_3_1) == static_cast<i64>(STD_VIDEO_H264_LEVEL_IDC_3_1));
+static_assert(static_cast<i64>(daxa::H264LevelIdc::L3_2) == STD_VIDEO_H264_LEVEL_IDC_3_2 && static_cast<i64>(DAXA_H264_LEVEL_IDC_3_2) == static_cast<i64>(STD_VIDEO_H264_LEVEL_IDC_3_2));
+static_assert(static_cast<i64>(daxa::H264LevelIdc::L4_0) == STD_VIDEO_H264_LEVEL_IDC_4_0 && static_cast<i64>(DAXA_H264_LEVEL_IDC_4_0) == static_cast<i64>(STD_VIDEO_H264_LEVEL_IDC_4_0));
+static_assert(static_cast<i64>(daxa::H264LevelIdc::L4_1) == STD_VIDEO_H264_LEVEL_IDC_4_1 && static_cast<i64>(DAXA_H264_LEVEL_IDC_4_1) == static_cast<i64>(STD_VIDEO_H264_LEVEL_IDC_4_1));
+static_assert(static_cast<i64>(daxa::H264LevelIdc::L4_2) == STD_VIDEO_H264_LEVEL_IDC_4_2 && static_cast<i64>(DAXA_H264_LEVEL_IDC_4_2) == static_cast<i64>(STD_VIDEO_H264_LEVEL_IDC_4_2));
+static_assert(static_cast<i64>(daxa::H264LevelIdc::L5_0) == STD_VIDEO_H264_LEVEL_IDC_5_0 && static_cast<i64>(DAXA_H264_LEVEL_IDC_5_0) == static_cast<i64>(STD_VIDEO_H264_LEVEL_IDC_5_0));
+static_assert(static_cast<i64>(daxa::H264LevelIdc::L5_1) == STD_VIDEO_H264_LEVEL_IDC_5_1 && static_cast<i64>(DAXA_H264_LEVEL_IDC_5_1) == static_cast<i64>(STD_VIDEO_H264_LEVEL_IDC_5_1));
+static_assert(static_cast<i64>(daxa::H264LevelIdc::L5_2) == STD_VIDEO_H264_LEVEL_IDC_5_2 && static_cast<i64>(DAXA_H264_LEVEL_IDC_5_2) == static_cast<i64>(STD_VIDEO_H264_LEVEL_IDC_5_2));
+static_assert(static_cast<i64>(daxa::H264LevelIdc::L6_0) == STD_VIDEO_H264_LEVEL_IDC_6_0 && static_cast<i64>(DAXA_H264_LEVEL_IDC_6_0) == static_cast<i64>(STD_VIDEO_H264_LEVEL_IDC_6_0));
+static_assert(static_cast<i64>(daxa::H264LevelIdc::L6_1) == STD_VIDEO_H264_LEVEL_IDC_6_1 && static_cast<i64>(DAXA_H264_LEVEL_IDC_6_1) == static_cast<i64>(STD_VIDEO_H264_LEVEL_IDC_6_1));
+static_assert(static_cast<i64>(daxa::H264LevelIdc::L6_2) == STD_VIDEO_H264_LEVEL_IDC_6_2 && static_cast<i64>(DAXA_H264_LEVEL_IDC_6_2) == static_cast<i64>(STD_VIDEO_H264_LEVEL_IDC_6_2));
+static_assert(sizeof(daxa::H264ChromaFormatIdc) == sizeof(StdVideoH264ChromaFormatIdc) && sizeof(daxa_H264ChromaFormatIdc) == sizeof(StdVideoH264ChromaFormatIdc));
+static_assert(static_cast<i64>(daxa::H264ChromaFormatIdc::MONOCHROME) == STD_VIDEO_H264_CHROMA_FORMAT_IDC_MONOCHROME && static_cast<i64>(DAXA_H264_CHROMA_FORMAT_IDC_MONOCHROME) == static_cast<i64>(STD_VIDEO_H264_CHROMA_FORMAT_IDC_MONOCHROME));
+static_assert(static_cast<i64>(daxa::H264ChromaFormatIdc::YUV_420) == STD_VIDEO_H264_CHROMA_FORMAT_IDC_420 && static_cast<i64>(DAXA_H264_CHROMA_FORMAT_IDC_420) == static_cast<i64>(STD_VIDEO_H264_CHROMA_FORMAT_IDC_420));
+static_assert(static_cast<i64>(daxa::H264ChromaFormatIdc::YUV_422) == STD_VIDEO_H264_CHROMA_FORMAT_IDC_422 && static_cast<i64>(DAXA_H264_CHROMA_FORMAT_IDC_422) == static_cast<i64>(STD_VIDEO_H264_CHROMA_FORMAT_IDC_422));
+static_assert(static_cast<i64>(daxa::H264ChromaFormatIdc::YUV_444) == STD_VIDEO_H264_CHROMA_FORMAT_IDC_444 && static_cast<i64>(DAXA_H264_CHROMA_FORMAT_IDC_444) == static_cast<i64>(STD_VIDEO_H264_CHROMA_FORMAT_IDC_444));
+static_assert(sizeof(daxa::H264PocType) == sizeof(StdVideoH264PocType) && sizeof(daxa_H264PocType) == sizeof(StdVideoH264PocType));
+static_assert(static_cast<i64>(daxa::H264PocType::TYPE_0) == STD_VIDEO_H264_POC_TYPE_0 && static_cast<i64>(DAXA_H264_POC_TYPE_0) == static_cast<i64>(STD_VIDEO_H264_POC_TYPE_0));
+static_assert(static_cast<i64>(daxa::H264PocType::TYPE_1) == STD_VIDEO_H264_POC_TYPE_1 && static_cast<i64>(DAXA_H264_POC_TYPE_1) == static_cast<i64>(STD_VIDEO_H264_POC_TYPE_1));
+static_assert(static_cast<i64>(daxa::H264PocType::TYPE_2) == STD_VIDEO_H264_POC_TYPE_2 && static_cast<i64>(DAXA_H264_POC_TYPE_2) == static_cast<i64>(STD_VIDEO_H264_POC_TYPE_2));
+static_assert(sizeof(daxa::H264AspectRatioIdc) == sizeof(StdVideoH264AspectRatioIdc) && sizeof(daxa_H264AspectRatioIdc) == sizeof(StdVideoH264AspectRatioIdc));
+static_assert(static_cast<i64>(daxa::H264AspectRatioIdc::UNSPECIFIED) == STD_VIDEO_H264_ASPECT_RATIO_IDC_UNSPECIFIED && static_cast<i64>(DAXA_H264_ASPECT_RATIO_IDC_UNSPECIFIED) == static_cast<i64>(STD_VIDEO_H264_ASPECT_RATIO_IDC_UNSPECIFIED));
+static_assert(static_cast<i64>(daxa::H264AspectRatioIdc::SQUARE) == STD_VIDEO_H264_ASPECT_RATIO_IDC_SQUARE && static_cast<i64>(DAXA_H264_ASPECT_RATIO_IDC_SQUARE) == static_cast<i64>(STD_VIDEO_H264_ASPECT_RATIO_IDC_SQUARE));
+static_assert(static_cast<i64>(daxa::H264AspectRatioIdc::R_12_11) == STD_VIDEO_H264_ASPECT_RATIO_IDC_12_11 && static_cast<i64>(DAXA_H264_ASPECT_RATIO_IDC_12_11) == static_cast<i64>(STD_VIDEO_H264_ASPECT_RATIO_IDC_12_11));
+static_assert(static_cast<i64>(daxa::H264AspectRatioIdc::R_10_11) == STD_VIDEO_H264_ASPECT_RATIO_IDC_10_11 && static_cast<i64>(DAXA_H264_ASPECT_RATIO_IDC_10_11) == static_cast<i64>(STD_VIDEO_H264_ASPECT_RATIO_IDC_10_11));
+static_assert(static_cast<i64>(daxa::H264AspectRatioIdc::R_16_11) == STD_VIDEO_H264_ASPECT_RATIO_IDC_16_11 && static_cast<i64>(DAXA_H264_ASPECT_RATIO_IDC_16_11) == static_cast<i64>(STD_VIDEO_H264_ASPECT_RATIO_IDC_16_11));
+static_assert(static_cast<i64>(daxa::H264AspectRatioIdc::R_40_33) == STD_VIDEO_H264_ASPECT_RATIO_IDC_40_33 && static_cast<i64>(DAXA_H264_ASPECT_RATIO_IDC_40_33) == static_cast<i64>(STD_VIDEO_H264_ASPECT_RATIO_IDC_40_33));
+static_assert(static_cast<i64>(daxa::H264AspectRatioIdc::R_24_11) == STD_VIDEO_H264_ASPECT_RATIO_IDC_24_11 && static_cast<i64>(DAXA_H264_ASPECT_RATIO_IDC_24_11) == static_cast<i64>(STD_VIDEO_H264_ASPECT_RATIO_IDC_24_11));
+static_assert(static_cast<i64>(daxa::H264AspectRatioIdc::R_20_11) == STD_VIDEO_H264_ASPECT_RATIO_IDC_20_11 && static_cast<i64>(DAXA_H264_ASPECT_RATIO_IDC_20_11) == static_cast<i64>(STD_VIDEO_H264_ASPECT_RATIO_IDC_20_11));
+static_assert(static_cast<i64>(daxa::H264AspectRatioIdc::R_32_11) == STD_VIDEO_H264_ASPECT_RATIO_IDC_32_11 && static_cast<i64>(DAXA_H264_ASPECT_RATIO_IDC_32_11) == static_cast<i64>(STD_VIDEO_H264_ASPECT_RATIO_IDC_32_11));
+static_assert(static_cast<i64>(daxa::H264AspectRatioIdc::R_80_33) == STD_VIDEO_H264_ASPECT_RATIO_IDC_80_33 && static_cast<i64>(DAXA_H264_ASPECT_RATIO_IDC_80_33) == static_cast<i64>(STD_VIDEO_H264_ASPECT_RATIO_IDC_80_33));
+static_assert(static_cast<i64>(daxa::H264AspectRatioIdc::R_18_11) == STD_VIDEO_H264_ASPECT_RATIO_IDC_18_11 && static_cast<i64>(DAXA_H264_ASPECT_RATIO_IDC_18_11) == static_cast<i64>(STD_VIDEO_H264_ASPECT_RATIO_IDC_18_11));
+static_assert(static_cast<i64>(daxa::H264AspectRatioIdc::R_15_11) == STD_VIDEO_H264_ASPECT_RATIO_IDC_15_11 && static_cast<i64>(DAXA_H264_ASPECT_RATIO_IDC_15_11) == static_cast<i64>(STD_VIDEO_H264_ASPECT_RATIO_IDC_15_11));
+static_assert(static_cast<i64>(daxa::H264AspectRatioIdc::R_64_33) == STD_VIDEO_H264_ASPECT_RATIO_IDC_64_33 && static_cast<i64>(DAXA_H264_ASPECT_RATIO_IDC_64_33) == static_cast<i64>(STD_VIDEO_H264_ASPECT_RATIO_IDC_64_33));
+static_assert(static_cast<i64>(daxa::H264AspectRatioIdc::R_160_99) == STD_VIDEO_H264_ASPECT_RATIO_IDC_160_99 && static_cast<i64>(DAXA_H264_ASPECT_RATIO_IDC_160_99) == static_cast<i64>(STD_VIDEO_H264_ASPECT_RATIO_IDC_160_99));
+static_assert(static_cast<i64>(daxa::H264AspectRatioIdc::R_4_3) == STD_VIDEO_H264_ASPECT_RATIO_IDC_4_3 && static_cast<i64>(DAXA_H264_ASPECT_RATIO_IDC_4_3) == static_cast<i64>(STD_VIDEO_H264_ASPECT_RATIO_IDC_4_3));
+static_assert(static_cast<i64>(daxa::H264AspectRatioIdc::R_3_2) == STD_VIDEO_H264_ASPECT_RATIO_IDC_3_2 && static_cast<i64>(DAXA_H264_ASPECT_RATIO_IDC_3_2) == static_cast<i64>(STD_VIDEO_H264_ASPECT_RATIO_IDC_3_2));
+static_assert(static_cast<i64>(daxa::H264AspectRatioIdc::R_2_1) == STD_VIDEO_H264_ASPECT_RATIO_IDC_2_1 && static_cast<i64>(DAXA_H264_ASPECT_RATIO_IDC_2_1) == static_cast<i64>(STD_VIDEO_H264_ASPECT_RATIO_IDC_2_1));
+static_assert(static_cast<i64>(daxa::H264AspectRatioIdc::EXTENDED_SAR) == STD_VIDEO_H264_ASPECT_RATIO_IDC_EXTENDED_SAR && static_cast<i64>(DAXA_H264_ASPECT_RATIO_IDC_EXTENDED_SAR) == static_cast<i64>(STD_VIDEO_H264_ASPECT_RATIO_IDC_EXTENDED_SAR));
+static_assert(sizeof(daxa::H264WeightedBipredIdc) == sizeof(StdVideoH264WeightedBipredIdc) && sizeof(daxa_H264WeightedBipredIdc) == sizeof(StdVideoH264WeightedBipredIdc));
+static_assert(static_cast<i64>(daxa::H264WeightedBipredIdc::DEFAULT) == STD_VIDEO_H264_WEIGHTED_BIPRED_IDC_DEFAULT && static_cast<i64>(DAXA_H264_WEIGHTED_BIPRED_IDC_DEFAULT) == static_cast<i64>(STD_VIDEO_H264_WEIGHTED_BIPRED_IDC_DEFAULT));
+static_assert(static_cast<i64>(daxa::H264WeightedBipredIdc::EXPLICIT) == STD_VIDEO_H264_WEIGHTED_BIPRED_IDC_EXPLICIT && static_cast<i64>(DAXA_H264_WEIGHTED_BIPRED_IDC_EXPLICIT) == static_cast<i64>(STD_VIDEO_H264_WEIGHTED_BIPRED_IDC_EXPLICIT));
+static_assert(static_cast<i64>(daxa::H264WeightedBipredIdc::IMPLICIT) == STD_VIDEO_H264_WEIGHTED_BIPRED_IDC_IMPLICIT && static_cast<i64>(DAXA_H264_WEIGHTED_BIPRED_IDC_IMPLICIT) == static_cast<i64>(STD_VIDEO_H264_WEIGHTED_BIPRED_IDC_IMPLICIT));
 #undef DAXA_ASSERT_INFO_SAME_SIZE
 
 // --- Begin Helpers ---
@@ -228,6 +317,11 @@ auto daxa_result_to_string(daxa_Result result) -> std::string_view
     case DAXA_RESULT_ERROR_WAYLAND_FAILED_TO_CREATE_SURFACE: return "DAXA_RESULT_ERROR_WAYLAND_FAILED_TO_CREATE_SURFACE";
     case DAXA_RESULT_ERROR_QUEUE_DOES_NOT_SUPPORT_SURFACE: return "DAXA_RESULT_ERROR_QUEUE_DOES_NOT_SUPPORT_SURFACE";
     case DAXA_RESULT_ERROR_INVALID_POINTER_PARAMETER: return "DAXA_RESULT_ERROR_INVALID_POINTER_PARAMETER";
+    case DAXA_RESULT_ERROR_VIDEO_DECODE_NOT_SUPPORTED: return "ERROR_VIDEO_DECODE_NOT_SUPPORTED";
+    case DAXA_RESULT_ERROR_INVALID_VIDEO_SESSION_INFO: return "ERROR_INVALID_VIDEO_SESSION_INFO";
+    case DAXA_RESULT_ERROR_CMD_NOT_ALLOWED_ON_VIDEO_DECODE_QUEUE: return "ERROR_CMD_NOT_ALLOWED_ON_VIDEO_DECODE_QUEUE";
+    case DAXA_RESULT_ERROR_VIDEO_DECODE_ON_NON_VIDEO_QUEUE: return "ERROR_VIDEO_DECODE_ON_NON_VIDEO_QUEUE";
+    case DAXA_RESULT_ERROR_INVALID_VIDEO_DECODE_INFO: return "ERROR_INVALID_VIDEO_DECODE_INFO";
     case DAXA_RESULT_MAX_ENUM: return "UNKNOWN";
     default: return "UNKNOWN";
     }
@@ -634,6 +728,49 @@ namespace daxa
     DAXA_DECL_DVC_CREATE_FN(TimelineSemaphore, timeline_semaphore)
     DAXA_DECL_DVC_CREATE_FN(Event, event)
     DAXA_DECL_DVC_CREATE_FN(TimelineQueryPool, timeline_query_pool)
+    DAXA_DECL_DVC_CREATE_FN(VideoSession, video_session)
+
+    auto Device::video_decode_capabilities(VideoProfile const & profile) const -> Optional<VideoDecodeCapabilities>
+    {
+        VideoDecodeCapabilities caps = {};
+        auto const result = daxa_dvc_video_decode_capabilities(
+            rc_cast<daxa_Device>(this->object),
+            r_cast<daxa_VideoProfile const *>(&profile),
+            r_cast<daxa_VideoDecodeCapabilities *>(&caps));
+        if (result != DAXA_RESULT_SUCCESS)
+        {
+            return None;
+        }
+        return caps;
+    }
+
+    auto Device::video_decode_formats(VideoProfile const & profile, ImageUsageFlags usage) const -> std::vector<VideoFormatProperties>
+    {
+        u32 count = 0;
+        auto result = daxa_dvc_video_decode_formats(
+            rc_cast<daxa_Device>(this->object),
+            r_cast<daxa_VideoProfile const *>(&profile),
+            usage.data,
+            &count,
+            nullptr);
+        if (result != DAXA_RESULT_SUCCESS)
+        {
+            return {};
+        }
+        std::vector<VideoFormatProperties> ret(count);
+        result = daxa_dvc_video_decode_formats(
+            rc_cast<daxa_Device>(this->object),
+            r_cast<daxa_VideoProfile const *>(&profile),
+            usage.data,
+            &count,
+            r_cast<daxa_VideoFormatProperties *>(ret.data()));
+        if (result != DAXA_RESULT_SUCCESS)
+        {
+            return {};
+        }
+        ret.resize(count);
+        return ret;
+    }
 
     auto Device::info() const -> DeviceInfo2 const &
     {
@@ -968,6 +1105,30 @@ namespace daxa
     }
 
     /// --- End TimelineQueryPool ---
+
+    /// --- Begin VideoSession ---
+
+    auto VideoSession::info() const -> VideoSessionInfo const &
+    {
+        return *r_cast<VideoSessionInfo const *>(daxa_video_session_info(rc_cast<daxa_VideoSession>(this->object)));
+    }
+
+    auto VideoSession::capabilities() const -> VideoDecodeCapabilities const &
+    {
+        return *r_cast<VideoDecodeCapabilities const *>(daxa_video_session_capabilities(rc_cast<daxa_VideoSession>(this->object)));
+    }
+
+    auto VideoSession::inc_refcnt(ImplHandle const * object) -> u64
+    {
+        return daxa_video_session_inc_refcnt(rc_cast<daxa_VideoSession>(object));
+    }
+
+    auto VideoSession::dec_refcnt(ImplHandle const * object) -> u64
+    {
+        return daxa_video_session_dec_refcnt(rc_cast<daxa_VideoSession>(object));
+    }
+
+    /// --- End VideoSession ---
 
     /// --- Begin Swapchain ---
 
@@ -1402,6 +1563,14 @@ namespace daxa
         check_result(result, "failed to set ray tracing pipeline");
     }
 
+    void CommandRecorder::decode_video(VideoDecodeInfo const & info)
+    {
+        auto result = daxa_cmd_decode_video(
+            this->internal,
+            r_cast<daxa_VideoDecodeInfo const *>(&info));
+        check_result(result, "failed to decode video");
+    }
+
     auto CommandRecorder::begin_renderpass(RenderPassBeginInfo const & info) && -> RenderCommandRecorder
     {
         auto result = daxa_cmd_begin_renderpass(
@@ -1524,6 +1693,7 @@ namespace daxa
         case QueueType::MAIN: return "MAIN";
         case QueueType::COMPUTE: return "COMPUTE";
         case QueueType::TRANSFER: return "TRANSFER";
+        case QueueType::VIDEO_DECODE: return "VIDEO_DECODE";
         default: return "UNKNOWN";
         }
     }

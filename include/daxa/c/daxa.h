@@ -5,6 +5,7 @@
 #include <daxa/c/sync.h>
 #include <daxa/c/gpu_resources.h>
 #include <daxa/c/pipeline.h>
+#include <daxa/c/video.h>
 #include <daxa/c/device.h>
 #include <daxa/c/instance.h>
 

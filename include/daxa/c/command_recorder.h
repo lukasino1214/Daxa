@@ -68,6 +68,7 @@ typedef struct
     daxa_ImageArraySlice image_slice;
     VkOffset3D image_offset;
     VkExtent3D image_extent;
+    daxa_ImagePlane image_plane;
 } daxa_BufferImageCopyInfo;
 
 static daxa_BufferImageCopyInfo const DAXA_DEFAULT_BUFFER_IMAGE_COPY_INFO = {
@@ -77,6 +78,7 @@ static daxa_BufferImageCopyInfo const DAXA_DEFAULT_BUFFER_IMAGE_COPY_INFO = {
     .image_slice = DAXA_ZERO_INIT,
     .image_offset = DAXA_ZERO_INIT,
     .image_extent = DAXA_ZERO_INIT,
+    .image_plane = DAXA_IMAGE_PLANE_DEFAULT,
 };
 
 typedef struct
@@ -87,6 +89,7 @@ typedef struct
     VkExtent3D image_extent;
     daxa_BufferId dst_buffer;
     size_t buffer_offset;
+    daxa_ImagePlane image_plane;
 } daxa_ImageBufferCopyInfo;
 
 static daxa_ImageBufferCopyInfo const DAXA_DEFAULT_IMAGE_BUFFER_COPY_INFO = {
@@ -96,6 +99,7 @@ static daxa_ImageBufferCopyInfo const DAXA_DEFAULT_IMAGE_BUFFER_COPY_INFO = {
     .image_extent = DAXA_ZERO_INIT,
     .dst_buffer = DAXA_ZERO_INIT,
     .buffer_offset = 0,
+    .image_plane = DAXA_IMAGE_PLANE_DEFAULT,
 };
 
 typedef struct
@@ -107,6 +111,8 @@ typedef struct
     daxa_ImageArraySlice dst_slice;
     VkOffset3D dst_offset;
     VkExtent3D extent;
+    daxa_ImagePlane src_plane;
+    daxa_ImagePlane dst_plane;
 } daxa_ImageCopyInfo;
 
 static daxa_ImageCopyInfo const DAXA_DEFAULT_IMAGE_COPY_INFO = {
@@ -117,6 +123,8 @@ static daxa_ImageCopyInfo const DAXA_DEFAULT_IMAGE_COPY_INFO = {
     .dst_slice = DAXA_ZERO_INIT,
     .dst_offset = DAXA_ZERO_INIT,
     .extent = DAXA_ZERO_INIT,
+    .src_plane = DAXA_IMAGE_PLANE_DEFAULT,
+    .dst_plane = DAXA_IMAGE_PLANE_DEFAULT,
 };
 
 typedef struct

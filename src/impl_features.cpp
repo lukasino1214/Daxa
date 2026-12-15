@@ -218,6 +218,32 @@ namespace daxa
         physical_device_shader_demote_to_helper_invocation_features.shaderDemoteToHelperInvocation = true;
         chain = static_cast<void *>(&physical_device_shader_demote_to_helper_invocation_features);
 
+        if (extensions.extensions_present[extensions.physical_device_video_maintenance1_khr])
+        {
+            physical_device_video_maintenance1_features_khr.pNext = chain;
+            physical_device_video_maintenance1_features_khr.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VIDEO_MAINTENANCE_1_FEATURES_KHR;
+            chain = static_cast<void *>(&physical_device_video_maintenance1_features_khr);
+        }
+
+        if (extensions.extensions_present[extensions.physical_device_video_maintenance2_khr])
+        {
+            physical_device_video_maintenance2_features_khr.pNext = chain;
+            physical_device_video_maintenance2_features_khr.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VIDEO_MAINTENANCE_2_FEATURES_KHR;
+            chain = static_cast<void *>(&physical_device_video_maintenance2_features_khr);
+        }
+
+        if (extensions.extensions_present[extensions.physical_device_unified_image_layouts_khr])
+        {
+            physical_device_unified_image_layouts_features_khr.pNext = chain;
+            physical_device_unified_image_layouts_features_khr.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_UNIFIED_IMAGE_LAYOUTS_FEATURES_KHR;
+            chain = static_cast<void *>(&physical_device_unified_image_layouts_features_khr);
+        }
+
+        video_decode_queue =
+            extensions.extensions_present[extensions.physical_device_video_queue_khr] &&
+            extensions.extensions_present[extensions.physical_device_video_decode_queue_khr] &&
+            extensions.extensions_present[extensions.physical_device_video_decode_h264_khr];
+
         conservative_rasterization = extensions.extensions_present[extensions.physical_device_conservative_rasterization_ext];
         swapchain = extensions.extensions_present[extensions.physical_device_swapchain_khr];
         calibrated_timestamps = extensions.extensions_present[extensions.physical_device_calibrated_timestamps_khr];
@@ -402,6 +428,14 @@ namespace daxa
         offsetof(PhysicalDeviceFeaturesStruct, physical_device_cooperative_vector_features_nv.cooperativeVector),
     };
 
+    constexpr static std::array DAXA_IMPLICIT_FEATURE_FLAG_VIDEO_DECODE_VK_FEATURES = std::array{
+        offsetof(PhysicalDeviceFeaturesStruct, video_decode_queue),
+        offsetof(PhysicalDeviceFeaturesStruct, physical_device_video_maintenance1_features_khr.videoMaintenance1),
+        offsetof(PhysicalDeviceFeaturesStruct, physical_device_video_maintenance2_features_khr.videoMaintenance2),
+        offsetof(PhysicalDeviceFeaturesStruct, physical_device_unified_image_layouts_features_khr.unifiedImageLayouts),
+        offsetof(PhysicalDeviceFeaturesStruct, physical_device_unified_image_layouts_features_khr.unifiedImageLayoutsVideo),
+    };
+
     constexpr static std::array IMPLICIT_FEATURES = std::array{
         ImplicitFeature{DAXA_IMPLICIT_FEATURE_FLAG_MESH_SHADER_VK_FEATURES, DAXA_IMPLICIT_FEATURE_FLAG_MESH_SHADER},
         ImplicitFeature{DAXA_IMPLICIT_FEATURE_FLAG_BASIC_RAY_TRACING_VK_FEATURES, DAXA_IMPLICIT_FEATURE_FLAG_BASIC_RAY_TRACING},
@@ -425,6 +459,7 @@ namespace daxa
         ImplicitFeature{DAXA_IMPLICIT_FEATURE_FLAG_CALIBRATED_TIMESTAMPS_VK_FEATURES, DAXA_IMPLICIT_FEATURE_FLAG_CALIBRATED_TIMESTAMPS},
         ImplicitFeature{DAXA_IMPLICIT_FEATURE_FLAG_COOPERATIVE_VECTOR_VK_FEATURES, DAXA_IMPLICIT_FEATURE_FLAG_COOPERATIVE_VECTOR},
         ImplicitFeature{DAXA_IMPLICIT_FEATURE_FLAG_SHADER_OUTPUT_LAYER_VK_FEATURES, DAXA_IMPLICIT_FEATURE_FLAG_SHADER_OUTPUT_LAYER},
+        ImplicitFeature{DAXA_IMPLICIT_FEATURE_FLAG_VIDEO_DECODE_VK_FEATURES, DAXA_IMPLICIT_FEATURE_FLAG_VIDEO_DECODE},
     };
 
     // === Explicit Features ===
@@ -706,5 +741,68 @@ namespace daxa
         {
             out->transfer_queue_count = 0u;
         }
+
+        // Video decode additionally needs a queue family that decodes H.264.
+        out->video_decode_properties = {};
+        if (out->implicit_features & DAXA_IMPLICIT_FEATURE_FLAG_VIDEO_DECODE)
+        {
+            u32 const family = find_video_decode_queue_family(physical_device, &out->video_decode_properties.value.codecs);
+            if (family == ~0u)
+            {
+                out->implicit_features = static_cast<daxa_ImplicitFeatureFlags>(out->implicit_features & ~DAXA_IMPLICIT_FEATURE_FLAG_VIDEO_DECODE);
+                out->video_decode_properties.value = {};
+            }
+            else
+            {
+                out->video_decode_properties.has_value = 1;
+            }
+        }
+    }
+
+    auto find_video_decode_queue_family(VkPhysicalDevice physical_device, daxa_VideoCodecFlags * out_codecs) -> u32
+    {
+        u32 count = 0;
+        vkGetPhysicalDeviceQueueFamilyProperties2(physical_device, &count, nullptr);
+        std::vector<VkQueueFamilyVideoPropertiesKHR> video_props(count, VkQueueFamilyVideoPropertiesKHR{
+                                                                             .sType = VK_STRUCTURE_TYPE_QUEUE_FAMILY_VIDEO_PROPERTIES_KHR,
+                                                                             .pNext = nullptr,
+                                                                             .videoCodecOperations = {},
+                                                                         });
+        std::vector<VkQueueFamilyProperties2> props(count);
+        for (u32 i = 0; i < count; ++i)
+        {
+            props[i] = VkQueueFamilyProperties2{
+                .sType = VK_STRUCTURE_TYPE_QUEUE_FAMILY_PROPERTIES_2,
+                .pNext = &video_props[i],
+                .queueFamilyProperties = {},
+            };
+        }
+        vkGetPhysicalDeviceQueueFamilyProperties2(physical_device, &count, props.data());
+        // Prefer a dedicated decode family (no graphics/compute), it runs alongside the other queues.
+        u32 best = ~0u;
+        for (u32 i = 0; i < count; ++i)
+        {
+            bool const decode = (props[i].queueFamilyProperties.queueFlags & VK_QUEUE_VIDEO_DECODE_BIT_KHR) != 0;
+            bool const h264 = (video_props[i].videoCodecOperations & VK_VIDEO_CODEC_OPERATION_DECODE_H264_BIT_KHR) != 0;
+            if (!decode || !h264)
+            {
+                continue;
+            }
+            bool const dedicated = (props[i].queueFamilyProperties.queueFlags & (VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT)) == 0;
+            if (best == ~0u || dedicated)
+            {
+                best = i;
+                if (out_codecs != nullptr)
+                {
+                    *out_codecs = static_cast<daxa_VideoCodecFlags>(video_props[i].videoCodecOperations) &
+                                  (DAXA_VIDEO_CODEC_FLAG_H264_DECODE | DAXA_VIDEO_CODEC_FLAG_H265_DECODE | DAXA_VIDEO_CODEC_FLAG_AV1_DECODE);
+                }
+                if (dedicated)
+                {
+                    break;
+                }
+            }
+        }
+        return best;
     }
 } // namespace daxa

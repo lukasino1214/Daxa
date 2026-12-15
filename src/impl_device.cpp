@@ -14,6 +14,11 @@
 
 namespace
 {
+    auto is_video_image_usage(daxa_ImageUsageFlags usage) -> bool
+    {
+        return (usage & (DAXA_IMAGE_USE_FLAG_VIDEO_DECODE_DST | DAXA_IMAGE_USE_FLAG_VIDEO_DECODE_DPB)) != 0;
+    }
+
     // Resources are shared across all queue families.
     // Concurrent sharing requires at least two distinct families, with a single family it must be exclusive.
     auto resource_sharing_mode(daxa_Device self) -> VkSharingMode
@@ -35,6 +40,11 @@ namespace
         auto const vk_image_type = static_cast<VkImageType>(image_info.dimensions - 1);
 
         VkImageCreateFlags vk_image_create_flags = static_cast<VkImageCreateFlags>(image_info.flags);
+        if (is_video_image_usage(image_info.usage))
+        {
+            // VK_KHR_video_maintenance1: usable with any video profile, so no profile list is needed.
+            vk_image_create_flags |= VK_IMAGE_CREATE_VIDEO_PROFILE_INDEPENDENT_BIT_KHR;
+        }
 
         VkImageCreateInfo vk_image_create_info{
             .sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
@@ -71,11 +81,30 @@ namespace
                       VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_STORAGE_BIT_KHR |
                       VK_BUFFER_USAGE_SHADER_BINDING_TABLE_BIT_KHR;
         }
+        if (self->properties.implicit_features & DAXA_IMPLICIT_FEATURE_FLAG_VIDEO_DECODE)
+        {
+            result |= VK_BUFFER_USAGE_VIDEO_DECODE_SRC_BIT_KHR;
+        }
         return result;
+    }
+
+    inline auto create_buffer_create_flags(daxa_Device self) -> VkBufferCreateFlags
+    {
+        // VK_KHR_video_maintenance1: usable with any video profile, so no profile list is needed.
+        return (self->properties.implicit_features & DAXA_IMPLICIT_FEATURE_FLAG_VIDEO_DECODE) ? VK_BUFFER_CREATE_VIDEO_PROFILE_INDEPENDENT_BIT_KHR : 0u;
+    }
+
+    auto validate_video_usage(daxa_Device self, daxa_ImageUsageFlags image_usage) -> daxa_Result
+    {
+        if (is_video_image_usage(image_usage) && (self->properties.implicit_features & DAXA_IMPLICIT_FEATURE_FLAG_VIDEO_DECODE) == 0)
+        {
+            return DAXA_RESULT_ERROR_VIDEO_DECODE_NOT_SUPPORTED;
+        }
+        return DAXA_RESULT_SUCCESS;
     }
 } // namespace
 
-auto daxa_ImplDevice::ImplQueue::initialize(VkDevice a_vk_device) -> daxa_Result
+auto daxa_ImplDevice::ImplQueue::initialize(VkDevice a_vk_device, u32 vk_queue_index_offset) -> daxa_Result
 {
     VkSemaphoreTypeCreateInfo timeline_ci{
         .sType = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO,
@@ -90,7 +119,7 @@ auto daxa_ImplDevice::ImplQueue::initialize(VkDevice a_vk_device) -> daxa_Result
         .flags = {},
     };
 
-    vkGetDeviceQueue(a_vk_device, vk_queue_type_index, queue_index, &this->vk_queue);
+    vkGetDeviceQueue(a_vk_device, vk_queue_type_index, vk_queue_index_offset + queue_index, &this->vk_queue);
     daxa_Result result = DAXA_RESULT_SUCCESS;
     if (this->vk_queue == VK_NULL_HANDLE)
     {
@@ -151,7 +180,6 @@ auto create_buffer_helper(daxa_Device self, daxa_BufferInfo const * info, daxa_B
         result = DAXA_RESULT_INVALID_BUFFER_INFO;
     }
     _DAXA_RETURN_IF_ERROR(result, result)
-
     // --- End Parameter Validation ---
 
     auto slot_opt = self->gpu_sro_table.buffer_slots.try_create_slot();
@@ -179,7 +207,7 @@ auto create_buffer_helper(daxa_Device self, daxa_BufferInfo const * info, daxa_B
     VkBufferCreateInfo const vk_buffer_create_info{
         .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
         .pNext = nullptr,
-        .flags = {},
+        .flags = create_buffer_create_flags(self),
         .size = static_cast<VkDeviceSize>(ret.info.size),
         .usage = create_buffer_use_flags(self),
         .sharingMode = resource_sharing_mode(self),
@@ -307,6 +335,8 @@ auto create_image_helper(daxa_Device self, daxa_ImageInfo const * info, daxa_Ima
     {
         return DAXA_RESULT_INVALID_IMAGE_INFO;
     }
+    result = validate_video_usage(self, info->usage);
+    _DAXA_RETURN_IF_ERROR(result, result)
 
     /// --- End Validation ---
 
@@ -361,9 +391,17 @@ auto create_image_helper(daxa_Device self, daxa_ImageInfo const * info, daxa_Ima
     });
 
     ret.aspect_flags = infer_aspect_from_format(info->format);
+    bool const video_image = is_video_image_usage(info->usage);
+    // Video pictures are usually multi-planar: their default view is restricted to the video usages,
+    // as sampling or storing a multi-planar view would need a YCbCr conversion.
+    VkImageViewUsageCreateInfo const vk_video_view_usage{
+        .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO,
+        .pNext = nullptr,
+        .usage = info->usage & (VK_IMAGE_USAGE_VIDEO_DECODE_DST_BIT_KHR | VK_IMAGE_USAGE_VIDEO_DECODE_DPB_BIT_KHR),
+    };
     VkImageViewCreateInfo vk_image_view_create_info{
         .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
-        .pNext = nullptr,
+        .pNext = video_image ? &vk_video_view_usage : nullptr,
         .flags = {},
         .image = {}, // FILL THIS LATER!
         .viewType = vk_image_view_type,
@@ -462,11 +500,13 @@ auto create_image_helper(daxa_Device self, daxa_ImageInfo const * info, daxa_Ima
     {
         // Does not need external sync given we use update after bind.
         // https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/VkDescriptorBindingFlagBits.html
+        // Video images have no shader visible default view.
+        daxa_ImageUsageFlags const descriptor_usage = video_image ? (ret.info.usage & ~(DAXA_IMAGE_USE_FLAG_SHADER_SAMPLED | DAXA_IMAGE_USE_FLAG_SHADER_STORAGE)) : ret.info.usage;
         write_descriptor_set_image(
             self->vk_device,
             self->gpu_sro_table.vk_descriptor_set,
             ret.view_slot.vk_image_view,
-            std::bit_cast<ImageUsageFlags>(ret.info.usage),
+            std::bit_cast<ImageUsageFlags>(descriptor_usage),
             id.index);
     }
     *out_id = std::bit_cast<daxa_ImageId>(id);
@@ -825,7 +865,7 @@ auto daxa_dvc_buffer_memory_requirements(daxa_Device self, daxa_BufferInfo const
     VkBufferCreateInfo const vk_buffer_create_info{
         .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
         .pNext = nullptr,
-        .flags = {},
+        .flags = create_buffer_create_flags(self),
         .size = static_cast<VkDeviceSize>(info->size),
         .usage = create_buffer_use_flags(self),
         .sharingMode = resource_sharing_mode(self),
@@ -1392,17 +1432,14 @@ auto daxa_dvc_get_vk_physical_device(daxa_Device self) -> VkPhysicalDevice
 
 auto daxa_dvc_get_vk_video_decode_queue(daxa_Device self, VkQueue * vk_queue, uint32_t * vk_queue_family_index, VkVideoCodecOperationFlagsKHR * codec_operations) -> daxa_Result
 {
-    if (self->video_decode_vk_queue == VK_NULL_HANDLE)
+    daxa_Queue const queue = {DAXA_QUEUE_TYPE_VIDEO_DECODE, 0};
+    if (!self->valid_queue(queue))
     {
         return DAXA_RESULT_ERROR_INVALID_QUEUE;
     }
-    if (vk_queue)
-        *vk_queue = self->video_decode_vk_queue;
-    if (vk_queue_family_index)
-        *vk_queue_family_index = self->video_decode_vk_family;
     if (codec_operations)
-        *codec_operations = self->video_decode_codec_operations;
-    return DAXA_RESULT_SUCCESS;
+        *codec_operations = self->properties.video_decode_properties.value.codecs;
+    return daxa_dvc_get_vk_queue(self, queue, vk_queue, vk_queue_family_index);
 }
 
 auto daxa_dvc_get_vk_queue(daxa_Device self, daxa_Queue queue, VkQueue * vk_queue, uint32_t * vk_queue_type_index) -> daxa_Result
@@ -1490,16 +1527,6 @@ auto daxa_dvc_oldest_pending_submit_index(daxa_Device self, daxa_u64 * submit_in
     }
     *submit_index = min_pending_device_timeline_value_of_all_queues;
     return DAXA_RESULT_SUCCESS;
-}
-
-auto queue_to_queue_index(daxa_Queue queue) -> u32
-{
-    u32 offsets[3] = {
-        0,
-        1,
-        1 + DAXA_MAX_COMPUTE_QUEUE_COUNT,
-    };
-    return offsets[static_cast<u32>(queue.type)] + queue.index;
 }
 
 auto daxa_dvc_latest_queue_submit_index(daxa_Device self, daxa_Queue queue, daxa_u64 * submit_index) -> daxa_Result
@@ -1845,6 +1872,12 @@ auto daxa_dvc_collect_garbage(daxa_Device self) -> daxa_Result
             vkDestroyQueryPool(self->vk_device, timeline_query_pool_zombie.vk_timeline_query_pool, daxa_vk_alloc());
         });
     check_and_cleanup_gpu_resources(
+        self->video_session_zombies,
+        [&](auto & video_session_zombie)
+        {
+            destroy_video_session_zombie(self, video_session_zombie);
+        });
+    check_and_cleanup_gpu_resources(
         self->memory_block_zombies,
         [&](auto & memory_block_zombie)
         {
@@ -2165,64 +2198,34 @@ auto daxa_ImplDevice::create_2(daxa_Instance instance, daxa_DeviceInfo2 const & 
 
         // SELECT VIDEO DECODE QUEUE FAMILY
         // Prefers a family no other daxa queue uses; otherwise takes one more queue from an already requested family.
-        if (physical_device.extensions.extensions_present[PhysicalDeviceExtensionsStruct::physical_device_video_decode_queue_khr])
+        if (self->properties.implicit_features & DAXA_IMPLICIT_FEATURE_FLAG_VIDEO_DECODE)
         {
-            std::vector<VkQueueFamilyVideoPropertiesKHR> video_props(queue_type_props_count, VkQueueFamilyVideoPropertiesKHR{
-                .sType = VK_STRUCTURE_TYPE_QUEUE_FAMILY_VIDEO_PROPERTIES_KHR,
-                .pNext = nullptr,
-                .videoCodecOperations = {},
-            });
-            std::vector<VkQueueFamilyProperties2> queue_props2(queue_type_props_count);
-            for (u32 i = 0; i < queue_type_props_count; ++i)
+            u32 const family = find_video_decode_queue_family(self->vk_physical_device, nullptr);
+            QueueRequest * existing = nullptr;
+            for (u32 r = 0; r < vk_queue_request_count; ++r)
             {
-                queue_props2[i] = VkQueueFamilyProperties2{
-                    .sType = VK_STRUCTURE_TYPE_QUEUE_FAMILY_PROPERTIES_2,
-                    .pNext = &video_props[i],
-                    .queueFamilyProperties = {},
-                };
+                if (vk_queue_requests[r].vk_family_index == family)
+                {
+                    existing = &vk_queue_requests[r];
+                }
             }
-            vkGetPhysicalDeviceQueueFamilyProperties2(self->vk_physical_device, &queue_type_props_count, queue_props2.data());
-
-            auto const find_request = [&](u32 family) -> QueueRequest *
+            auto & video_family = self->queue_families[DAXA_QUEUE_TYPE_VIDEO_DECODE];
+            if (existing == nullptr)
             {
-                for (u32 r = 0; r < vk_queue_request_count; ++r)
-                {
-                    if (vk_queue_requests[r].vk_family_index == family)
-                    {
-                        return &vk_queue_requests[r];
-                    }
-                }
-                return nullptr;
-            };
-            for (u32 pass = 0; pass < 2 && self->video_decode_vk_family == ~0u; ++pass)
+                video_family = {.vk_queue_type_index = family, .queue_count = 1, .vk_index = family, .vk_queue_index_offset = 0};
+                vk_queue_requests[vk_queue_request_count++] = QueueRequest{family, 1};
+                self->valid_vk_queue_families[self->valid_vk_queue_type_count++] = family;
+            }
+            else if (existing->count < queue_props[family].queueCount && existing->count < queue_priorities.size())
             {
-                for (u32 i = 0; i < queue_type_props_count; ++i)
-                {
-                    bool const supports_decode = (queue_props[i].queueFlags & VK_QUEUE_VIDEO_DECODE_BIT_KHR) != 0;
-                    bool const supports_h264 = (video_props[i].videoCodecOperations & VK_VIDEO_CODEC_OPERATION_DECODE_H264_BIT_KHR) != 0;
-                    if (!supports_decode || !supports_h264)
-                    {
-                        continue;
-                    }
-                    QueueRequest * existing = find_request(i);
-                    if (pass == 0 && existing == nullptr)
-                    {
-                        self->video_decode_vk_family = i;
-                        self->video_decode_vk_queue_index = 0;
-                        vk_queue_requests[vk_queue_request_count++] = QueueRequest{i, 1};
-                    }
-                    else if (pass == 1 && existing != nullptr && existing->count < queue_props[i].queueCount && existing->count < queue_priorities.size())
-                    {
-                        self->video_decode_vk_family = i;
-                        self->video_decode_vk_queue_index = existing->count;
-                        existing->count += 1;
-                    }
-                    if (self->video_decode_vk_family != ~0u)
-                    {
-                        self->video_decode_codec_operations = video_props[i].videoCodecOperations;
-                        break;
-                    }
-                }
+                video_family = {.vk_queue_type_index = family, .queue_count = 1, .vk_index = family, .vk_queue_index_offset = existing->count};
+                existing->count += 1;
+            }
+            else
+            {
+                // No free queue left in the decode family.
+                self->properties.implicit_features = static_cast<daxa_ImplicitFeatureFlags>(self->properties.implicit_features & ~DAXA_IMPLICIT_FEATURE_FLAG_VIDEO_DECODE);
+                self->properties.video_decode_properties = {};
             }
         }
 
@@ -2241,7 +2244,7 @@ auto daxa_ImplDevice::create_2(daxa_Instance instance, daxa_DeviceInfo2 const & 
 
     PhysicalDeviceFeaturesStruct enabled_features = {};
     enabled_features.initialize(physical_device.extensions);
-    fill_create_features(enabled_features, properties.implicit_features, info.explicit_features);
+    fill_create_features(enabled_features, self->properties.implicit_features, info.explicit_features);
 
     VkDeviceCreateInfo const device_ci = {
         .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
@@ -2279,24 +2282,29 @@ auto daxa_ImplDevice::create_2(daxa_Instance instance, daxa_DeviceInfo2 const & 
             }
         }
     };
-    if (self->video_decode_vk_family != ~0u)
-    {
-        vkGetDeviceQueue(self->vk_device, self->video_decode_vk_family, self->video_decode_vk_queue_index, &self->video_decode_vk_queue);
-    }
     for (u32 i = 0; i < self->queues.size(); ++i)
     {
         if (self->queues[i].queue_index >= self->queue_families[self->queues[i].type].queue_count)
         {
             continue;
         }
-        auto const vk_queue_type = self->queue_families[self->queues[i].type].vk_index;
-        self->queues[i].vk_queue_type_index = vk_queue_type;
-        result = self->queues[i].initialize(self->vk_device);
+        auto const & queue_family = self->queue_families[self->queues[i].type];
+        self->queues[i].vk_queue_type_index = queue_family.vk_index;
+        result = self->queues[i].initialize(self->vk_device, queue_family.vk_queue_index_offset);
         _DAXA_RETURN_IF_ERROR(result, result)
     }
 
     // Query ext function pointers
     {
+        if (self->properties.implicit_features & DAXA_IMPLICIT_FEATURE_FLAG_VIDEO_DECODE)
+        {
+            if (!self->video.load(self->instance->vk_instance, self->vk_device))
+            {
+                self->properties.implicit_features = static_cast<daxa_ImplicitFeatureFlags>(self->properties.implicit_features & ~DAXA_IMPLICIT_FEATURE_FLAG_VIDEO_DECODE);
+                self->properties.video_decode_properties = {};
+            }
+        }
+
         if (properties.implicit_features & DAXA_IMPLICIT_FEATURE_FLAG_DYNAMIC_STATE_3)
         {
             self->vkCmdSetRasterizationSamplesEXT = r_cast<PFN_vkCmdSetRasterizationSamplesEXT>(vkGetDeviceProcAddr(self->vk_device, "vkCmdSetRasterizationSamplesEXT"));
@@ -2512,7 +2520,7 @@ auto daxa_ImplDevice::create_2(daxa_Instance instance, daxa_DeviceInfo2 const & 
         VkBufferCreateInfo const null_buffer_buffer_create_info{
             .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
             .pNext = nullptr,
-            .flags = {},
+            .flags = create_buffer_create_flags(self),
             .size = sizeof(u8) * 4,
             .usage = create_buffer_use_flags(self),
             .sharingMode = resource_sharing_mode(self),
@@ -2851,12 +2859,7 @@ auto daxa_ImplDevice::create_2(daxa_Instance instance, daxa_DeviceInfo2 const & 
 
 auto daxa_ImplDevice::get_queue(daxa_Queue queue) -> daxa_ImplDevice::ImplQueue &
 {
-    u32 offsets[3] = {
-        0,
-        1,
-        1 + DAXA_MAX_COMPUTE_QUEUE_COUNT,
-    };
-    return this->queues[offsets[queue.type] + queue.index];
+    return this->queues[queue_to_queue_index(queue)];
 }
 
 auto daxa_ImplDevice::valid_queue(daxa_Queue queue) -> bool

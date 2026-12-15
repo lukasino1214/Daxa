@@ -276,6 +276,7 @@ namespace daxa
         case QueueType::MAIN: return "GN";
         case QueueType::COMPUTE: return "CT";
         case QueueType::TRANSFER: return "TF";
+        case QueueType::VIDEO_DECODE: return "VD";
         default: return "UNKNOWN";
         }
     }
@@ -348,6 +349,7 @@ namespace daxa
         case QueueType::MAIN: ret = ImVec4(0.47060f, 0.52941f, 0.61960f, 1.0f); break;     //           #8D99AE
         case QueueType::COMPUTE: ret = ImVec4(0.95500f, 0.58500f, 0.09300f, 1.0f); break;  //        #F9C74F
         case QueueType::TRANSFER: ret = ImVec4(0.03112f, 0.78413f, 0.60552f, 1.0f); break; //       #06D6A0
+        case QueueType::VIDEO_DECODE: ret = ImVec4(0.93725f, 0.27843f, 0.43529f, 1.0f); break;
         case QueueType::MAX_ENUM: ret = ImVec4(0.5f, 0.5f, 0.5f, 1.0f); break;              //          grey
         }
         // ret.x = std::sqrt(ret.x);

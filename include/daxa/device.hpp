@@ -6,6 +6,7 @@
 #include <daxa/swapchain.hpp>
 #include <daxa/command_recorder.hpp>
 #include <daxa/sync.hpp>
+#include <daxa/video.hpp>
 
 #include <bit>
 
@@ -13,6 +14,8 @@ namespace daxa
 {
     static constexpr inline u32 MAX_COMPUTE_QUEUE_COUNT = 4u;
     static constexpr inline u32 MAX_TRANSFER_QUEUE_COUNT = 2u;
+    static constexpr inline u32 MAX_VIDEO_DECODE_QUEUE_COUNT = 1u;
+    /// General purpose queues (main, compute, transfer). TaskGraph schedules on these only.
     static constexpr inline u32 MAX_TOTAL_QUEUE_COUNT = 1u + MAX_COMPUTE_QUEUE_COUNT + MAX_TRANSFER_QUEUE_COUNT;
 
     enum struct DeviceType
@@ -292,6 +295,9 @@ namespace daxa
         static inline constexpr ImplicitFeatureFlags COOPERATIVE_VECTOR = {0x1 << 19};
         /// VK_EXT_shader_viewport_index_layer: vertex shaders may write SV_RenderTargetArrayIndex / SV_ViewportArrayIndex.
         static inline constexpr ImplicitFeatureFlags SHADER_OUTPUT_LAYER = {0x1 << 20};
+        /// Vulkan Video decoding on QUEUE_VIDEO_DECODE_0.
+        /// Requires VK_KHR_video_decode_queue, VK_KHR_video_maintenance1/2, unifiedImageLayoutsVideo and a decode queue family.
+        static inline constexpr ImplicitFeatureFlags VIDEO_DECODE = {0x1 << 21};
     };
 
     struct DeviceProperties
@@ -315,6 +321,7 @@ namespace daxa
         ImplicitFeatureFlags implicit_features;
         ExplicitFeatureFlags explicit_features;
         MissingRequiredVkFeature missing_required_feature;
+        Optional<VideoDecodeProperties> video_decode_properties = {};
     };
 
     struct MemoryImageCopyFlagProperties
@@ -393,6 +400,7 @@ namespace daxa
     static constexpr inline Queue QUEUE_COMPUTE_3 = Queue{QueueType::COMPUTE, 3};
     static constexpr inline Queue QUEUE_TRANSFER_0 = Queue{QueueType::TRANSFER, 0};
     static constexpr inline Queue QUEUE_TRANSFER_1 = Queue{QueueType::TRANSFER, 1};
+    static constexpr inline Queue QUEUE_VIDEO_DECODE_0 = Queue{QueueType::VIDEO_DECODE, 0};
 
     struct CommandSubmitInfo
     {
@@ -695,6 +703,13 @@ namespace daxa
         [[nodiscard]] auto create_timeline_semaphore(TimelineSemaphoreInfo const & info) -> TimelineSemaphore;
         [[nodiscard]] auto create_event(EventInfo const & info) -> Event;
         [[nodiscard]] auto create_timeline_query_pool(TimelineQueryPoolInfo const & info) -> TimelineQueryPool;
+        [[nodiscard]] auto create_video_session(VideoSessionInfo const & info) -> VideoSession;
+
+        /// @brief  Queries the decode capabilities for a video profile.
+        /// @return nullopt when the profile can not be decoded (or the device lacks ImplicitFeatureFlagBits::VIDEO_DECODE).
+        [[nodiscard]] auto video_decode_capabilities(VideoProfile const & profile) const -> Optional<VideoDecodeCapabilities>;
+        /// @brief  Lists the picture formats decode images may use for the profile with the given video usage.
+        [[nodiscard]] auto video_decode_formats(VideoProfile const & profile, ImageUsageFlags usage) const -> std::vector<VideoFormatProperties>;
 
         void wait_idle();
 

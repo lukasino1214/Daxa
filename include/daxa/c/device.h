@@ -8,10 +8,13 @@
 #include <daxa/c/command_recorder.h>
 #include <daxa/c/swapchain.h>
 #include <daxa/c/sync.h>
+#include <daxa/c/video.h>
 
 #define DAXA_MAX_COMPUTE_QUEUE_COUNT 4u
 #define DAXA_MAX_TRANSFER_QUEUE_COUNT 2u
+// Number of general purpose queues (main, compute and transfer). TaskGraph schedules on these only.
 #define DAXA_QUEUE_COUNT (1u + DAXA_MAX_COMPUTE_QUEUE_COUNT + DAXA_MAX_TRANSFER_QUEUE_COUNT)
+#define DAXA_MAX_VIDEO_DECODE_QUEUE_COUNT 1u
 
 typedef enum
 {
@@ -287,6 +290,9 @@ typedef enum
     DAXA_IMPLICIT_FEATURE_FLAG_CALIBRATED_TIMESTAMPS = 0x1 << 18,
     DAXA_IMPLICIT_FEATURE_FLAG_COOPERATIVE_VECTOR = 0x1 << 19,
     DAXA_IMPLICIT_FEATURE_FLAG_SHADER_OUTPUT_LAYER = 0x1 << 20,
+    /// Vulkan Video decoding on DAXA_QUEUE_VIDEO_DECODE_0.
+    /// Requires VK_KHR_video_decode_queue, VK_KHR_video_maintenance1/2, unifiedImageLayoutsVideo and a decode queue family.
+    DAXA_IMPLICIT_FEATURE_FLAG_VIDEO_DECODE = 0x1 << 21,
 } daxa_DeviceImplicitFeatureFlagBits;
 
 typedef daxa_DeviceImplicitFeatureFlagBits daxa_ImplicitFeatureFlags;
@@ -312,6 +318,7 @@ typedef struct
     daxa_ImplicitFeatureFlags implicit_features;
     daxa_ExplicitFeatureFlags explicit_features;
     daxa_MissingRequiredVkFeature missing_required_feature;
+    daxa_Optional(daxa_VideoDecodeProperties) video_decode_properties;
 } daxa_DeviceProperties;
 
 typedef struct
@@ -348,6 +355,7 @@ static daxa_Queue const DAXA_QUEUE_COMPUTE_2 = {DAXA_QUEUE_TYPE_COMPUTE, 2};
 static daxa_Queue const DAXA_QUEUE_COMPUTE_3 = {DAXA_QUEUE_TYPE_COMPUTE, 3};
 static daxa_Queue const DAXA_QUEUE_TRANSFER_0 = {DAXA_QUEUE_TYPE_TRANSFER, 0};
 static daxa_Queue const DAXA_QUEUE_TRANSFER_1 = {DAXA_QUEUE_TYPE_TRANSFER, 1};
+static daxa_Queue const DAXA_QUEUE_VIDEO_DECODE_0 = {DAXA_QUEUE_TYPE_VIDEO_DECODE, 0};
 
 typedef struct
 {
@@ -710,9 +718,8 @@ DAXA_EXPORT VkPhysicalDevice
 daxa_dvc_get_vk_physical_device(daxa_Device device);
 DAXA_EXPORT daxa_Result
 daxa_dvc_get_vk_queue(daxa_Device self, daxa_Queue queue, VkQueue* vk_queue, uint32_t* vk_queue_type_index);
-/// Returns the Vulkan Video decode queue, which daxa creates when the device supports VK_KHR_video_decode_queue with H.264.
-/// The queue is not a daxa queue type: the caller records and submits raw Vulkan video commands to it and must externally
-/// synchronize access. Returns DAXA_RESULT_ERROR_INVALID_QUEUE when no decode queue exists.
+/// DEPRECATED: the video decode queue is a regular daxa queue now (DAXA_QUEUE_VIDEO_DECODE_0), use daxa_dvc_get_vk_queue.
+/// Returns DAXA_RESULT_ERROR_INVALID_QUEUE when no decode queue exists.
 DAXA_EXPORT daxa_Result
 daxa_dvc_get_vk_video_decode_queue(daxa_Device self, VkQueue* vk_queue, uint32_t* vk_queue_family_index, VkVideoCodecOperationFlagsKHR* codec_operations);
 

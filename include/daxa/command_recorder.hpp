@@ -4,6 +4,7 @@
 #include <daxa/gpu_resources.hpp>
 #include <daxa/pipeline.hpp>
 #include <daxa/sync.hpp>
+#include <daxa/video.hpp>
 
 #include <span>
 
@@ -51,6 +52,7 @@ namespace daxa
         ImageArraySlice image_slice = {};
         Offset3D image_offset = {};
         Extent3D image_extent = {};
+        ImagePlane image_plane = ImagePlane::DEFAULT;
     };
 
     struct ImageBufferCopyInfo
@@ -61,6 +63,7 @@ namespace daxa
         Extent3D image_extent = {};
         BufferId dst_buffer = {};
         usize buffer_offset = {};
+        ImagePlane image_plane = ImagePlane::DEFAULT;
     };
 
     struct ImageCopyInfo
@@ -72,6 +75,8 @@ namespace daxa
         ImageArraySlice dst_slice = {};
         Offset3D dst_offset = {};
         Extent3D extent = {};
+        ImagePlane src_plane = ImagePlane::DEFAULT;
+        ImagePlane dst_plane = ImagePlane::DEFAULT;
     };
 
     struct ImageClearInfo
@@ -451,5 +456,14 @@ namespace daxa
         ///         Between the begin and end renderpass commands, the renderpass persists and drawcalls can be recorded.
         /// @param info parameters.
         [[nodiscard]] auto begin_renderpass(RenderPassBeginInfo const & info) && -> RenderCommandRecorder;
+
+
+        /// ============= Video Decode Queue Legal Commands ============= ///
+        /// Video decode recorders accept: decode_video, barriers, events, labels and deferred destructions.
+
+
+        /// @brief  Records begin coding, an optional session reset, the decode and end coding.
+        ///         Only valid on QueueType::VIDEO_DECODE recorders.
+        void decode_video(VideoDecodeInfo const & info);
     };
 } // namespace daxa

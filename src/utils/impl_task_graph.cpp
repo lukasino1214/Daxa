@@ -1889,6 +1889,10 @@ namespace daxa
             allowed_pipeline_stages = std::bit_cast<PipelineStageFlags>(allowed_stages);
             break;
         }
+        case QueueType::VIDEO_DECODE:
+            // TaskGraph does not schedule on the video decode queue.
+            allowed_pipeline_stages = {};
+            break;
         case QueueType::MAX_ENUM:
             break;
         }

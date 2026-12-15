@@ -1327,6 +1327,20 @@ namespace daxa
         static inline constexpr ImageUsageFlags FRAGMENT_DENSITY_MAP = {0x00000200};
         static inline constexpr ImageUsageFlags FRAGMENT_SHADING_RATE_ATTACHMENT = {0x00000100};
         static inline constexpr ImageUsageFlags HOST_TRANSFER = {0x00400000};
+        /// Video usages require ImplicitFeatureFlagBits::VIDEO_DECODE. Such images are created video-profile independent.
+        static inline constexpr ImageUsageFlags VIDEO_DECODE_DST = {0x00000400};
+        static inline constexpr ImageUsageFlags VIDEO_DECODE_DPB = {0x00001000};
+    };
+
+    /// Selects one plane of a multi-planar image (e.g. G8_B8R8_2PLANE_420_UNORM) in copy commands.
+    /// DEFAULT uses the aspect inferred from the image format.
+    enum struct ImagePlane
+    {
+        DEFAULT = 0,
+        PLANE_0 = 0x00000010,
+        PLANE_1 = 0x00000020,
+        PLANE_2 = 0x00000040,
+        MAX_ENUM = 0x7fffffff,
     };
 
     [[nodiscard]] DAXA_EXPORT_CXX auto to_string(ImageUsageFlags const &) -> std::string;
@@ -1450,6 +1464,14 @@ namespace daxa
         friend auto operator<=>(Offset3D const &, Offset3D const &) = default;
     };
 
+    struct Offset2D
+    {
+        i32 x = {};
+        i32 y = {};
+
+        friend auto operator<=>(Offset2D const &, Offset2D const &) = default;
+    };
+
     struct Extent2D
     {
         u32 x = {};
@@ -1527,6 +1549,7 @@ namespace daxa
         static inline constexpr PipelineStageFlags MESH_SHADER = {0x00100000ull};
         static inline constexpr PipelineStageFlags ACCELERATION_STRUCTURE_BUILD = {0x02000000ull};
         static inline constexpr PipelineStageFlags RAY_TRACING_SHADER = {0x00200000ull};
+        static inline constexpr PipelineStageFlags VIDEO_DECODE = {0x04000000ull};
     };
 
     [[nodiscard]] DAXA_EXPORT_CXX auto to_string(PipelineStageFlags flags) -> std::string;
@@ -1574,6 +1597,7 @@ namespace daxa
         static inline constexpr Access MESH_SHADER_READ = {.stages = PipelineStageFlagBits::MESH_SHADER, .type = AccessTypeFlagBits::READ};
         static inline constexpr Access ACCELERATION_STRUCTURE_BUILD_READ = {.stages = PipelineStageFlagBits::ACCELERATION_STRUCTURE_BUILD, .type = AccessTypeFlagBits::READ};
         static inline constexpr Access RAY_TRACING_SHADER_READ = {.stages = PipelineStageFlagBits::RAY_TRACING_SHADER, .type = AccessTypeFlagBits::READ};
+        static inline constexpr Access VIDEO_DECODE_READ = {.stages = PipelineStageFlagBits::VIDEO_DECODE, .type = AccessTypeFlagBits::READ};
 
         static inline constexpr Access TOP_OF_PIPE_WRITE = {.stages = PipelineStageFlagBits::TOP_OF_PIPE, .type = AccessTypeFlagBits::WRITE};
         static inline constexpr Access VERTEX_SHADER_WRITE = {.stages = PipelineStageFlagBits::VERTEX_SHADER, .type = AccessTypeFlagBits::WRITE};
@@ -1600,6 +1624,7 @@ namespace daxa
         static inline constexpr Access MESH_SHADER_WRITE = {.stages = PipelineStageFlagBits::MESH_SHADER, .type = AccessTypeFlagBits::WRITE};
         static inline constexpr Access ACCELERATION_STRUCTURE_BUILD_WRITE = {.stages = PipelineStageFlagBits::ACCELERATION_STRUCTURE_BUILD, .type = AccessTypeFlagBits::WRITE};
         static inline constexpr Access RAY_TRACING_SHADER_WRITE = {.stages = PipelineStageFlagBits::RAY_TRACING_SHADER, .type = AccessTypeFlagBits::WRITE};
+        static inline constexpr Access VIDEO_DECODE_WRITE = {.stages = PipelineStageFlagBits::VIDEO_DECODE, .type = AccessTypeFlagBits::WRITE};
 
         static inline constexpr Access TOP_OF_PIPE_READ_WRITE = {.stages = PipelineStageFlagBits::TOP_OF_PIPE, .type = AccessTypeFlagBits::READ_WRITE};
         static inline constexpr Access VERTEX_SHADER_READ_WRITE = {.stages = PipelineStageFlagBits::VERTEX_SHADER, .type = AccessTypeFlagBits::READ_WRITE};
@@ -1626,6 +1651,7 @@ namespace daxa
         static inline constexpr Access MESH_SHADER_READ_WRITE = {.stages = PipelineStageFlagBits::MESH_SHADER, .type = AccessTypeFlagBits::READ_WRITE};
         static inline constexpr Access ACCELERATION_STRUCTURE_BUILD_READ_WRITE = {.stages = PipelineStageFlagBits::ACCELERATION_STRUCTURE_BUILD, .type = AccessTypeFlagBits::READ_WRITE};
         static inline constexpr Access RAY_TRACING_SHADER_READ_WRITE = {.stages = PipelineStageFlagBits::RAY_TRACING_SHADER, .type = AccessTypeFlagBits::READ_WRITE};
+        static inline constexpr Access VIDEO_DECODE_READ_WRITE = {.stages = PipelineStageFlagBits::VIDEO_DECODE, .type = AccessTypeFlagBits::READ_WRITE};
     } // namespace AccessConsts
 
     enum struct SamplerAddressMode
@@ -1905,6 +1931,8 @@ namespace daxa
         MAIN,
         COMPUTE,
         TRANSFER,
+        /// Vulkan Video decode queue. Only exists when the device has ImplicitFeatureFlagBits::VIDEO_DECODE.
+        VIDEO_DECODE,
         MAX_ENUM = 0x7fffffff,
     };
 

@@ -11,6 +11,12 @@
 
 /// --- Begin Helpers ---
 
+#define DAXA_CHECK_TRANSFER_COMMAND(self)                                                       \
+    {                                                                                           \
+        auto const _queue_result = validate_queue_type(self->info.queue_type, DAXA_QUEUE_TYPE_TRANSFER); \
+        _DAXA_RETURN_IF_ERROR(_queue_result, _queue_result)                                     \
+    }
+
 #define DAXA_CHECK_UNCOMPLETED(self)              \
     if (self->command_arena == nullptr)                      \
     {                                                        \
@@ -28,7 +34,17 @@ auto validate_queue_type(daxa_QueueType recorder_qf, daxa_QueueType command_qf) 
     result = main_on_transfer ? DAXA_RESULT_ERROR_MAIN_TYPE_CMD_ON_TRANSFER_QUEUE_RECORDER : result;
     result = comp_on_transfer ? DAXA_RESULT_ERROR_COMPUTE_TYPE_CMD_ON_TRANSFER_QUEUE_RECORDER : result;
     result = main_on_comp ? DAXA_RESULT_ERROR_MAIN_TYPE_CMD_ON_COMPUTE_QUEUE_RECORDER : result;
+    // Video decode recorders only accept video decode commands (plus barriers, events, labels and deferred destructions which are not validated).
+    bool const other_on_video = recorder_qf == DAXA_QUEUE_TYPE_VIDEO_DECODE && command_qf != DAXA_QUEUE_TYPE_VIDEO_DECODE;
+    bool const video_on_other = command_qf == DAXA_QUEUE_TYPE_VIDEO_DECODE && recorder_qf != DAXA_QUEUE_TYPE_VIDEO_DECODE;
+    result = other_on_video ? DAXA_RESULT_ERROR_CMD_NOT_ALLOWED_ON_VIDEO_DECODE_QUEUE : result;
+    result = video_on_other ? DAXA_RESULT_ERROR_VIDEO_DECODE_ON_NON_VIDEO_QUEUE : result;
     return result;
+}
+
+auto plane_aspect_flags(daxa_ImagePlane plane, VkImageAspectFlags image_aspect_flags) -> VkImageAspectFlags
+{
+    return plane == DAXA_IMAGE_PLANE_DEFAULT ? image_aspect_flags : static_cast<VkImageAspectFlags>(plane);
 }
 
 auto get_vk_image_memory_barrier(daxa_ImageBarrierInfo const & image_barrier, daxa_ImageMipArraySlice image_slice, VkImage vk_image, VkImageAspectFlags aspect_flags) -> VkImageMemoryBarrier2
@@ -248,6 +264,7 @@ auto daxa_cmd_set_rasterization_samples(daxa_CommandRecorder self, VkSampleCount
 auto daxa_cmd_copy_buffer_to_buffer(daxa_CommandRecorder self, daxa_BufferCopyInfo const * info) -> daxa_Result
 {
     DAXA_CHECK_UNCOMPLETED(self)
+    DAXA_CHECK_TRANSFER_COMMAND(self)
     daxa_cmd_flush_barriers(self);
     DAXA_CHECK_AND_REMEMBER_IDS(self, info->src_buffer, info->dst_buffer)
     auto const * vk_buffer_copy = reinterpret_cast<VkBufferCopy const *>(&info->src_offset);
@@ -272,6 +289,7 @@ auto daxa_cmd_copy_buffer_to_buffer(daxa_CommandRecorder self, daxa_BufferCopyIn
 auto daxa_cmd_copy_buffer_to_image(daxa_CommandRecorder self, daxa_BufferImageCopyInfo const * info) -> daxa_Result
 {
     DAXA_CHECK_UNCOMPLETED(self)
+    DAXA_CHECK_TRANSFER_COMMAND(self)
     daxa_cmd_flush_barriers(self);
     DAXA_CHECK_AND_REMEMBER_IDS(self, info->src_buffer, info->dst_image)
     auto const & img_slot = self->device->slot(info->dst_image);
@@ -280,7 +298,7 @@ auto daxa_cmd_copy_buffer_to_image(daxa_CommandRecorder self, daxa_BufferImageCo
         // TODO(general): make sense of these parameters:
         .bufferRowLength = 0u,   // self->image_extent.x,
         .bufferImageHeight = 0u, // self->image_extent.y,
-        .imageSubresource = make_subresource_layers(info->image_slice, img_slot.aspect_flags),
+        .imageSubresource = make_subresource_layers(info->image_slice, plane_aspect_flags(info->image_plane, img_slot.aspect_flags)),
         .imageOffset = info->image_offset,
         .imageExtent = info->image_extent,
     };
@@ -297,6 +315,7 @@ auto daxa_cmd_copy_buffer_to_image(daxa_CommandRecorder self, daxa_BufferImageCo
 auto daxa_cmd_copy_image_to_buffer(daxa_CommandRecorder self, daxa_ImageBufferCopyInfo const * info) -> daxa_Result
 {
     DAXA_CHECK_UNCOMPLETED(self)
+    DAXA_CHECK_TRANSFER_COMMAND(self)
     daxa_cmd_flush_barriers(self);
     DAXA_CHECK_AND_REMEMBER_IDS(self, info->src_image, info->dst_buffer)
     auto const & img_slot = self->device->slot(info->src_image);
@@ -305,7 +324,7 @@ auto daxa_cmd_copy_image_to_buffer(daxa_CommandRecorder self, daxa_ImageBufferCo
         // TODO(general): make sense of these parameters:
         .bufferRowLength = 0u,   // info.image_extent.x,
         .bufferImageHeight = 0u, // info.image_extent.y,
-        .imageSubresource = make_subresource_layers(info->image_slice, img_slot.aspect_flags),
+        .imageSubresource = make_subresource_layers(info->image_slice, plane_aspect_flags(info->image_plane, img_slot.aspect_flags)),
         .imageOffset = info->image_offset,
         .imageExtent = info->image_extent,
     };
@@ -322,14 +341,15 @@ auto daxa_cmd_copy_image_to_buffer(daxa_CommandRecorder self, daxa_ImageBufferCo
 auto daxa_cmd_copy_image_to_image(daxa_CommandRecorder self, daxa_ImageCopyInfo const * info) -> daxa_Result
 {
     DAXA_CHECK_UNCOMPLETED(self)
+    DAXA_CHECK_TRANSFER_COMMAND(self)
     daxa_cmd_flush_barriers(self);
     DAXA_CHECK_AND_REMEMBER_IDS(self, info->src_image, info->dst_image)
     auto const & src_slot = self->device->slot(info->src_image);
     auto const & dst_slot = self->device->slot(info->dst_image);
     VkImageCopy const vk_image_copy{
-        .srcSubresource = make_subresource_layers(info->src_slice, src_slot.aspect_flags),
+        .srcSubresource = make_subresource_layers(info->src_slice, plane_aspect_flags(info->src_plane, src_slot.aspect_flags)),
         .srcOffset = {*reinterpret_cast<VkOffset3D const *>(&info->src_offset)},
-        .dstSubresource = make_subresource_layers(info->dst_slice, dst_slot.aspect_flags),
+        .dstSubresource = make_subresource_layers(info->dst_slice, plane_aspect_flags(info->dst_plane, dst_slot.aspect_flags)),
         .dstOffset = {*reinterpret_cast<VkOffset3D const *>(&info->dst_offset)},
         .extent = {*reinterpret_cast<VkExtent3D const *>(&info->extent)},
     };
@@ -347,6 +367,7 @@ auto daxa_cmd_copy_image_to_image(daxa_CommandRecorder self, daxa_ImageCopyInfo 
 auto daxa_cmd_blit_image_to_image(daxa_CommandRecorder self, daxa_ImageBlitInfo const * info) -> daxa_Result
 {
     DAXA_CHECK_UNCOMPLETED(self)
+    DAXA_CHECK_TRANSFER_COMMAND(self)
     daxa_cmd_flush_barriers(self);
     DAXA_CHECK_AND_REMEMBER_IDS(self, info->src_image, info->dst_image)
     auto const & src_slot = self->device->slot(info->src_image);
@@ -442,6 +463,7 @@ auto daxa_cmd_build_acceleration_structures(daxa_CommandRecorder self, daxa_Buil
 auto daxa_cmd_clear_buffer(daxa_CommandRecorder self, daxa_BufferClearInfo const * info) -> daxa_Result
 {
     DAXA_CHECK_UNCOMPLETED(self)
+    DAXA_CHECK_TRANSFER_COMMAND(self)
     daxa_cmd_flush_barriers(self);
     DAXA_CHECK_AND_REMEMBER_IDS(self, info->buffer)
     ImplBufferSlot const & dst_slot = self->device->slot(info->buffer);
@@ -462,6 +484,7 @@ auto daxa_cmd_clear_buffer(daxa_CommandRecorder self, daxa_BufferClearInfo const
 auto daxa_cmd_clear_image(daxa_CommandRecorder self, daxa_ImageClearInfo const * info) -> daxa_Result
 {
     DAXA_CHECK_UNCOMPLETED(self)
+    DAXA_CHECK_TRANSFER_COMMAND(self)
     daxa_cmd_flush_barriers(self);
     DAXA_CHECK_AND_REMEMBER_IDS(self, info->image)
     auto const & img_slot = self->device->slot(info->image);
@@ -1231,6 +1254,10 @@ void daxa_destroy_command_recorder(daxa_CommandRecorder self)
 auto daxa_dvc_create_command_recorder(daxa_Device device, daxa_CommandRecorderInfo const * info, daxa_CommandRecorder * out_cmd_list) -> daxa_Result
 {
     ImplTransientCommandArena *cmd_arena = {};
+    if (info->queue_type >= DAXA_QUEUE_TYPE_MAX_ENUM || device->queue_families[info->queue_type].queue_count == 0)
+    {
+        _DAXA_RETURN_IF_ERROR(DAXA_RESULT_ERROR_INVALID_QUEUE, DAXA_RESULT_ERROR_INVALID_QUEUE)
+    }
     daxa_Result result = device->commands.get_arena(device->vk_device, info->queue_type, device->queue_families[info->queue_type].vk_queue_type_index, cmd_arena);
     _DAXA_RETURN_IF_ERROR(result, result);
     defer {

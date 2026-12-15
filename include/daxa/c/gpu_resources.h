@@ -59,6 +59,9 @@ static daxa_ImageUsageFlags const DAXA_IMAGE_USE_FLAG_TRANSIENT_ATTACHMENT = 0x0
 static daxa_ImageUsageFlags const DAXA_IMAGE_USE_FLAG_FRAGMENT_DENSITY_MAP = 0x00000200;
 static daxa_ImageUsageFlags const DAXA_IMAGE_USE_FLAG_FRAGMENT_SHADING_RATE_ATTACHMENT = 0x00000100;
 static daxa_ImageUsageFlags const DAXA_IMAGE_USE_FLAG_HOST_TRANSFER = 0x00400000;
+// Video usages require DAXA_IMPLICIT_FEATURE_FLAG_VIDEO_DECODE. Such images are created video-profile independent.
+static daxa_ImageUsageFlags const DAXA_IMAGE_USE_FLAG_VIDEO_DECODE_DST = 0x00000400;
+static daxa_ImageUsageFlags const DAXA_IMAGE_USE_FLAG_VIDEO_DECODE_DPB = 0x00001000;
 
 typedef struct
 {

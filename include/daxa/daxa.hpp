@@ -6,6 +6,7 @@
 #include <daxa/pipeline.hpp>
 #include <daxa/sync.hpp>
 #include <daxa/command_recorder.hpp>
+#include <daxa/video.hpp>
 #include <daxa/device.hpp>
 #include <daxa/instance.hpp>
 

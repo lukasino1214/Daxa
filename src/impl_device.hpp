@@ -8,6 +8,7 @@
 #include "impl_gpu_resources.hpp"
 #include "impl_timeline_query.hpp"
 #include "impl_features.hpp"
+#include "impl_video.hpp"
 
 #include <daxa/c/device.h>
 
@@ -26,6 +27,20 @@ static inline constexpr u64 MAX_PENDING_SUBMISSIONS_PER_QUEUE = 64;
 static inline constexpr u64 MAIN_QUEUE_INDEX = 0;
 static inline constexpr u64 FIRST_COMPUTE_QUEUE_IDX = 1;
 static inline constexpr u64 FIRST_TRANSFER_QUEUE_IDX = FIRST_COMPUTE_QUEUE_IDX + DAXA_MAX_COMPUTE_QUEUE_COUNT;
+static inline constexpr u64 FIRST_VIDEO_DECODE_QUEUE_IDX = FIRST_TRANSFER_QUEUE_IDX + DAXA_MAX_TRANSFER_QUEUE_COUNT;
+static inline constexpr u32 DAXA_IMPL_QUEUE_COUNT = DAXA_QUEUE_COUNT + DAXA_MAX_VIDEO_DECODE_QUEUE_COUNT;
+
+// Flat index of a queue into daxa_ImplDevice::queues.
+inline auto queue_to_queue_index(daxa_Queue queue) -> u32
+{
+    constexpr u32 offsets[DAXA_QUEUE_TYPE_MAX_ENUM] = {
+        0,
+        FIRST_COMPUTE_QUEUE_IDX,
+        FIRST_TRANSFER_QUEUE_IDX,
+        FIRST_VIDEO_DECODE_QUEUE_IDX,
+    };
+    return offsets[static_cast<u32>(queue.type)] + queue.index;
+}
 
 struct daxa_ImplDevice final : public ImplHandle
 {
@@ -75,6 +90,9 @@ struct daxa_ImplDevice final : public ImplHandle
     PFN_vkCopyMemoryToImageEXT vkCopyMemoryToImageEXT = {};
     PFN_vkCopyImageToMemoryEXT vkCopyImageToMemoryEXT = {};
 
+    // Video decode:
+    VideoFunctions video = {};
+
     VkBuffer buffer_device_address_buffer = {};
     u64 * buffer_device_address_buffer_host_ptr = {};
     VmaAllocation buffer_device_address_buffer_allocation = {};
@@ -117,6 +135,7 @@ struct daxa_ImplDevice final : public ImplHandle
     std::deque<std::pair<u64, PipelineZombie>> pipeline_zombies = {};
     std::deque<std::pair<u64, TimelineQueryPoolZombie>> timeline_query_pool_zombies = {};
     std::deque<std::pair<u64, MemoryBlockZombie>> memory_block_zombies = {};
+    std::deque<std::pair<u64, VideoSessionZombie>> video_session_zombies = {};
 
     // Queues
     struct ImplQueue
@@ -131,11 +150,11 @@ struct daxa_ImplDevice final : public ImplHandle
         std::atomic_uint64_t latest_pending_submit_timeline_value = {};
         std::mutex mtx = {};
 
-        auto initialize(VkDevice vk_device) -> daxa_Result;
+        auto initialize(VkDevice vk_device, u32 vk_queue_index_offset) -> daxa_Result;
         void cleanup(VkDevice device);
         auto get_oldest_pending_submit(VkDevice vk_device, std::optional<u64> & out) -> daxa_Result;
     };
-    std::array<ImplQueue, DAXA_MAX_COMPUTE_QUEUE_COUNT + DAXA_MAX_TRANSFER_QUEUE_COUNT + 1> queues = {
+    std::array<ImplQueue, DAXA_IMPL_QUEUE_COUNT> queues = {
         ImplQueue{.type = DAXA_QUEUE_TYPE_MAIN, .queue_index = 0},
         ImplQueue{.type = DAXA_QUEUE_TYPE_COMPUTE, .queue_index = 0},
         ImplQueue{.type = DAXA_QUEUE_TYPE_COMPUTE, .queue_index = 1},
@@ -143,6 +162,7 @@ struct daxa_ImplDevice final : public ImplHandle
         ImplQueue{.type = DAXA_QUEUE_TYPE_COMPUTE, .queue_index = 3},
         ImplQueue{.type = DAXA_QUEUE_TYPE_TRANSFER, .queue_index = 0},
         ImplQueue{.type = DAXA_QUEUE_TYPE_TRANSFER, .queue_index = 1},
+        ImplQueue{.type = DAXA_QUEUE_TYPE_VIDEO_DECODE, .queue_index = 0},
     };
 
     auto get_queue(daxa_Queue queue) -> ImplQueue &;
@@ -153,17 +173,14 @@ struct daxa_ImplDevice final : public ImplHandle
         u32 vk_queue_type_index = {};
         u32 queue_count = {};
         u32 vk_index = ~0u;
+        // First vk queue index daxa uses in the family (non zero when the family is shared with another daxa queue type).
+        u32 vk_queue_index_offset = {};
     };
-    std::array<ImplQueueType, 3> queue_families = {};
+    std::array<ImplQueueType, DAXA_QUEUE_TYPE_MAX_ENUM> queue_families = {};
 
-    std::array<u32, 3> valid_vk_queue_families = {};
+    // Distinct queue families resources are shared across (CONCURRENT sharing mode).
+    std::array<u32, DAXA_QUEUE_TYPE_MAX_ENUM> valid_vk_queue_families = {};
     u32 valid_vk_queue_type_count = {};
-
-    // Optional Vulkan Video decode queue, driven with raw Vulkan by the user (not part of daxa's queue types).
-    u32 video_decode_vk_family = ~0u;
-    u32 video_decode_vk_queue_index = 0;
-    VkQueue video_decode_vk_queue = {};
-    VkVideoCodecOperationFlagsKHR video_decode_codec_operations = {};
 
     auto validate_image_slice(daxa_ImageMipArraySlice const & slice, daxa_ImageId image) -> daxa_ImageMipArraySlice;
     auto validate_image_slice(daxa_ImageMipArraySlice const & slice, daxa_ImageViewId image_view) -> daxa_ImageMipArraySlice;
